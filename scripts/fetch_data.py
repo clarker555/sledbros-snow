@@ -28,7 +28,7 @@ LOCATIONS = [
               {"name": "Westridge (Valemount)", "type": "fixed", "url": "https://www.cclnetworks.ca/mms-westridge-cam.jpg"}],
      "links": [["VARDA trail & cams", "https://ridevalemount.com/webcam/"]]},
     {"id": "blueriver", "name": "Blue River", "kind": "sled", "lat": 52.10, "lon": -119.25, "elev": 1800,
-     "pillows": ["Azure River"],
+     "pillows": ["Mount Cook"],
      "cams": [{"name": "Allan Creek Cabin", "type": "varda", "slug": "allan-creek"}],
      "links": [["VARDA trail & cams", "https://ridevalemount.com/webcam/"]]},
     {"id": "mcbride", "name": "McBride", "kind": "sled", "lat": 53.27, "lon": -120.05, "elev": 1800,
@@ -215,11 +215,17 @@ def fetch_pillows():
     return latest
 
 
+# Station elevations (m) from BC River Forecast Centre ASP summary 2025-26
+STATION_ELEV = {"1A01P": 1860, "1A02P": 1611, "1E02P": 1550, "1E08P": 1652, "1E03AP": 1880,
+                "2A34P": 1182, "1F04P": 1950, "3A20P": 1017}
+
+
 def match_pillows(latest, frags):
     hits = []
     for name, v in latest.items():
         if any(f.lower() in name.lower() for f in frags):
-            hits.append({"station": re.sub(r"^\S+\s+", "", name), **v})
+            code = name.split()[0]
+            hits.append({"station": re.sub(r"^\S+\s+", "", name), "stationElev": STATION_ELEV.get(code), **v})
     return hits[:2]
 
 
