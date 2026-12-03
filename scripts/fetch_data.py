@@ -57,6 +57,18 @@ LOCATIONS = [
      "cams": [],
      "links": [["Whistler sled areas", "https://www.whistler.com/activities/snowmobiling/"]]},
 
+    # --- US sled areas (for fun) ---
+    {"id": "cookecity", "name": "Cooke City, MT", "kind": "ussled", "lat": 45.03, "lon": -109.95, "elev": 2700,
+     "snotel": {"triplet": "480:MT:SNTL", "name": "Fisher Creek", "elev": 2774},
+     "avy": {"center": "GNFAC", "zone": "Cooke City"},
+     "cams": [],
+     "links": [["Gallatin avalanche center", "https://www.mtavalanche.com/"], ["Cooke City info", "https://www.cookecitychamber.org/"]]},
+    {"id": "logan", "name": "Logan / Tony Grove, UT", "kind": "ussled", "lat": 41.89, "lon": -111.64, "elev": 2500,
+     "snotel": {"triplet": "823:UT:SNTL", "name": "Tony Grove Lake", "elev": 2560},
+     "avy": {"center": "UAC", "zone": "Logan"},
+     "cams": [],
+     "links": [["Utah avalanche center", "https://utahavalanchecenter.org/forecast/logan"]]},
+
     # --- Ski resorts ---
     {"id": "marmot", "name": "Marmot Basin", "kind": "ski", "lat": 52.80, "lon": -118.12, "elev": 2100,
      "links": [["Snow report", "https://www.skimarmot.com/mountain/weather-conditions/"]]},
@@ -177,6 +189,64 @@ def fetch_avalanche(loc):
     }
 
 
+# ---------------------------------------------------------------- US sources
+_US_AVY = None
+
+
+def fetch_us_avalanche(avy):
+    """avalanche.org public map layer: one overall danger level per forecast zone."""
+    global _US_AVY
+    if _US_AVY is None:
+        _US_AVY = get_json("https://api.avalanche.org/v2/public/products/map-layer").get("features", [])
+    names = {1: "1 - Low", 2: "2 - Moderate", 3: "3 - Considerable", 4: "4 - High", 5: "5 - Extreme"}
+    values = {1: "low", 2: "moderate", 3: "considerable", 4: "high", 5: "extreme"}
+    for f in _US_AVY:
+        pr = f.get("properties", {})
+        if avy["zone"].lower() in (pr.get("name") or "").lower() and \
+                avy["center"].lower() in (pr.get("center_id") or "").lower():
+            lvl = pr.get("danger_level")
+            r = {"value": values.get(lvl, "norating"), "display": names.get(lvl, "No rating")}
+            return {"region": pr.get("name"), "overall": r, "url": pr.get("link") or "https://avalanche.org",
+                    "issued": pr.get("start_date")}
+    return None
+
+
+def fetch_snotel(st):
+    """NRCS SNOTEL daily snow depth (inches -> cm), latest plus 1- and 7-day change."""
+    vals = []
+    try:
+        end = datetime.now().date()
+        begin = end - timedelta(days=10)
+        d = get_json("https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data?"
+                     f"stationTriplets={st['triplet']}&elements=SNWD&duration=DAILY"
+                     f"&beginDate={begin}&endDate={end}")
+        for v in d[0]["data"][0]["values"]:
+            if v.get("value") is not None:
+                vals.append((v["date"][:10], float(v["value"])))
+    except Exception as e:  # noqa: BLE001
+        log("snotel rest failed, trying csv:", e)
+        raw = get("https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customSingleStationReport/daily/"
+                  f"{st['triplet']}%7Cid=%22%22%7Cname/-10,0/SNWD::value").decode("utf-8", "replace")
+        for line in raw.splitlines():
+            if line and line[0].isdigit():
+                parts = line.split(",")
+                if len(parts) > 1 and parts[1].strip():
+                    vals.append((parts[0], float(parts[1])))
+    if not vals:
+        return None
+    vals.sort()
+    cm = lambda inch: round(inch * 2.54)
+    date, depth = vals[-1]
+    by_date = dict(vals)
+
+    def ago(n):
+        k = str(datetime.strptime(date, "%Y-%m-%d").date() - timedelta(days=n))
+        return cm(depth) - cm(by_date[k]) if k in by_date else None
+
+    return {"station": st["name"] + " SNOTEL", "stationElev": st.get("elev"), "depth": cm(depth),
+            "time": date, "chg24": ago(1), "chg7d": ago(7)}
+
+
 # ---------------------------------------------------------------- snow pillows
 def fetch_pillows():
     """BC River Forecast Centre automated snow depth (cm). Latest value per station."""
@@ -295,13 +365,22 @@ def main():
         item["forecast"] = fc.get(loc["id"])
         if loc["kind"] == "ski":
             item["cams"] = [c for c in (resolve_cam(c) for c in loc.get("cams", [])) if c]
-        if loc["kind"] == "sled":
+        if loc["kind"] in ("sled", "ussled"):
+            us = loc["kind"] == "ussled"
             try:
-                item["avalanche"] = fetch_avalanche(loc)
+                item["avalanche"] = fetch_us_avalanche(loc["avy"]) if us else fetch_avalanche(loc)
             except Exception as e:  # noqa: BLE001
                 errors.append(f"avalanche {loc['id']}: {e}")
                 item["avalanche"] = None
-            item["pillows"] = match_pillows(pillows, loc.get("pillows", [])) if pillows else []
+            if us:
+                try:
+                    sn = fetch_snotel(loc["snotel"])
+                    item["pillows"] = [sn] if sn else []
+                except Exception as e:  # noqa: BLE001
+                    errors.append(f"snotel {loc['id']}: {e}")
+                    item["pillows"] = []
+            else:
+                item["pillows"] = match_pillows(pillows, loc.get("pillows", [])) if pillows else []
             cams = []
             for cam in loc.get("cams", []):
                 try:
@@ -313,9 +392,9 @@ def main():
             item["cams"] = cams
             f_ = item["forecast"] or {}
             log(f"{loc['id']}: fc={f_.get('past72')}/{f_.get('next7')} big={f_.get('nextBig')} "
-                f"aval={(item['avalanche'] or {}).get('region')} {(item['avalanche'] or {}).get('alp')} "
+                f"aval={(item['avalanche'] or {}).get('region')} {(item['avalanche'] or {}).get('alp') or (item['avalanche'] or {}).get('overall')} "
                 f"camtimes={[c.get('time') for c in cams]} "
-                f"pillows={[p['station'] for p in item['pillows']]} cams={[c['name'] for c in cams]}")
+                f"pillows={[(p['station'], p['depth']) for p in item['pillows']]} cams={[c['name'] for c in cams]}")
         result.append(item)
 
     data = {
