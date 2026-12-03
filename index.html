@@ -160,7 +160,7 @@ function sledCard(L, big){
     </div>` : `<div class="meta err">Forecast unavailable right now.</div>`;
   const aval = a ? `<div class="aval"><span class="lbl">Avalanche:</span>
       <span title="Alpine">ALP</span>${rating(a.alp)} <span title="Treeline">TL</span>${rating(a.tln)} <span title="Below treeline">BTL</span>${rating(a.btl)}
-      <a href="${esc(a.url)}" target="_blank" rel="noopener" style="margin-left:auto">${esc(a.region || 'Forecast')}</a></div>`
+      <a href="${esc(a.url)}" target="_blank" rel="noopener" style="margin-left:auto" title="${esc(a.region || '')}">Full forecast ↗</a></div>`
     : `<div class="aval"><span class="lbl">Avalanche:</span><span class="pill na">No forecast</span><a href="https://avalanche.ca/map" target="_blank" rel="noopener" style="margin-left:auto">avalanche.ca</a></div>`;
   const pil = (L.pillows || []).length ? `<div class="meta">Measured snowpack: ${L.pillows.map(p => `<b>${esc(p.depth)} cm</b> at ${esc(p.station)}`).join(', ')}</div>` : '';
   const fzl = f ? f.days.find(d => d.date === today()) : null;
