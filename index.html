@@ -49,6 +49,14 @@ h2::before{content:"";width:6px;height:22px;background:var(--red);display:inline
 .chead{display:flex;align-items:baseline;gap:8px;padding:12px 14px 6px}
 .chead h3{margin:0;font:700 20px Oswald;letter-spacing:.03em;text-transform:uppercase}
 .chead .el{color:var(--muted);font-size:12px}
+.pack{display:flex;align-items:center;gap:14px;margin:4px 14px 10px;padding:10px 14px;border-radius:10px;background:linear-gradient(135deg,#231a05,#161616);border:1px solid var(--gold-dim)}
+.pack .pnum{font:700 44px/1 Oswald,sans-serif;color:var(--gold)}
+.pack .pnum small{font-size:18px;color:var(--muted)}
+.pack .pinfo{font-size:12px;color:var(--muted)}
+.pack .pinfo b{color:var(--text);font-size:13px;text-transform:uppercase;letter-spacing:.05em}
+.pack .pchg{margin-top:4px;display:flex;gap:6px;flex-wrap:wrap}
+.pack .pchg span{background:var(--panel2);border-radius:5px;padding:2px 6px;color:var(--text);font-weight:600}
+.pack.none{background:var(--panel2);border-color:var(--line)}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);margin:6px 0 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .stat{background:var(--panel);padding:8px 10px;text-align:center}
 .stat b{display:block;font:700 24px Oswald;color:var(--text)}
@@ -163,14 +171,20 @@ function sledCard(L, big){
       <span title="Alpine">ALP</span>${rating(a.alp)} <span title="Treeline">TL</span>${rating(a.tln)} <span title="Below treeline">BTL</span>${rating(a.btl)}
       <a href="${esc(a.url)}" target="_blank" rel="noopener" style="margin-left:auto" title="${esc(a.region || '')}">Full forecast ↗</a></div>`
     : `<div class="aval"><span class="lbl">Avalanche:</span><span class="pill na">No forecast</span><a href="https://avalanche.ca/map" target="_blank" rel="noopener" style="margin-left:auto">avalanche.ca</a></div>`;
-  const pil = (L.pillows || []).length ? `<div class="meta">Measured snowpack: ${L.pillows.map(p => `<b>${esc(p.depth)} cm</b> at ${esc(p.station)}`).join(', ')}</div>` : '';
+  const pk = (L.pillows || [])[0];
+  const sign = v => v == null ? '' : (v > 0 ? '+' + v : '' + v);
+  const pil = pk ? `<div class="pack">
+      <div class="pnum">${esc(pk.depth)}<small> cm</small></div>
+      <div class="pinfo"><b>Measured snowpack</b><br>${esc(pk.station)} station
+        <div class="pchg">${pk.chg24 != null ? `<span>${sign(pk.chg24)} cm 24h</span>` : ''}${pk.chg7d != null ? `<span>${sign(pk.chg7d)} cm 7 days</span>` : ''}</div></div>
+    </div>` : `<div class="pack none"><div class="pinfo"><b>Measured snowpack</b><br>No automated station near this area</div></div>`;
   const fzl = f ? f.days.find(d => d.date === today()) : null;
   const fz = fzl && fzl.fzl != null ? `<div class="meta">Today: ${Math.round(fzl.tmin)}° to ${Math.round(fzl.tmax)}° at ${L.elev} m, freezing level <b>${fzl.fzl} m</b></div>` : '';
   const cams = (L.cams || []).length ? `<div class="cams">${L.cams.map(c => camTile(c)).join('')}</div>` : '';
   const links = (L.links || []).map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)} ↗</a>`).join('');
   return `<article class="card" id="${esc(L.id)}">
     <div class="chead"><h3>${esc(L.name)}</h3><span class="el">at ${L.elev} m</span></div>
-    ${stats}${f ? dumpLine(f) : ''}${f ? dayStrip(f, big) : ''}${aval}${fz}${pil}${cams}
+    ${pil}${stats}${f ? dumpLine(f) : ''}${f ? dayStrip(f, big) : ''}${aval}${fz}${cams}
     <div class="links">${links}</div></article>`;
 }
 

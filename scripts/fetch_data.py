@@ -12,7 +12,7 @@ import json
 import re
 import sys
 import urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 UA = {"User-Agent": "sledbros-snow-page/1.0 (+github pages)"}
 TZ = "America/Edmonton"
@@ -181,13 +181,29 @@ def fetch_pillows():
     rows = list(csv.reader(io.StringIO(raw)))
     header, body = rows[0], rows[1:]
     latest = {}
+
+    def val_at_or_before(col, cutoff):
+        for r in reversed(body):
+            if r[0] <= cutoff and col < len(r) and r[col].strip():
+                try:
+                    return float(r[col])
+                except ValueError:
+                    return None
+        return None
+
     for col in range(1, len(header)):
         for r in reversed(body):
             if col < len(r) and r[col].strip():
                 try:
-                    latest[header[col]] = {"depth": round(float(r[col])), "time": r[0]}
+                    depth = float(r[col])
                 except ValueError:
-                    pass
+                    break
+                t = datetime.strptime(r[0][:16], "%Y-%m-%d %H:%M")
+                entry = {"depth": round(depth), "time": r[0]}
+                for key, hrs in (("chg24", 24), ("chg7d", 168)):
+                    prev = val_at_or_before(col, (t - timedelta(hours=hrs)).strftime("%Y-%m-%d %H:%M"))
+                    entry[key] = round(depth - prev) if prev is not None else None
+                latest[header[col]] = entry
                 break
     log(f"pillows: {len(latest)} stations, newest row {body[-1][0] if body else 'none'}")
     if os.environ.get("DEBUG"):
