@@ -32,21 +32,21 @@ LOCATIONS = [
      "cams": [],
      "links": [["Robson Valley Sled Club", "https://www.mcbridesnowmobile.com/"]]},
     {"id": "golden", "name": "Golden", "kind": "sled", "lat": 51.30, "lon": -117.20, "elev": 1900,
-     "pillows": ["Kicking Horse", "Golden"],
+     "pillows": ["Rogers Pass"],
      "cams": [],
      "links": [["Golden Snowmobile Club", "https://goldensnowmobileclub.com/"]]},
     {"id": "revelstoke", "name": "Revelstoke", "kind": "sled", "lat": 51.08, "lon": -118.10, "elev": 1700,
-     "pillows": ["Revelstoke"],
+     "pillows": ["Rogers Pass", "Revelstoke"],
      "cams": [{"name": "Boulder Cabin", "type": "fixed", "url": "https://sledrevelstoke.com/cameras/revycam/CurrentImage.jpg"},
               {"name": "Frisby", "type": "fixed", "url": "https://sledrevelstoke.com/cameras/gcfrisbycam/CurrentImage.jpg"}],
      "links": [["Sled Revelstoke snowcams", "https://sledrevelstoke.com/snowcams/"]]},
     {"id": "sicamous", "name": "Sicamous", "kind": "sled", "lat": 50.92, "lon": -118.85, "elev": 1700,
-     "pillows": ["Fly Hills", "Sicamous", "Mabel"],
+     "pillows": ["Enderby"],
      "cams": [{"name": "Queest Cabin", "type": "wp_page", "url": "https://sledsicamous.com/queest-web-cam/"},
               {"name": "Owlhead Cabin", "type": "wp_page", "url": "https://sledsicamous.com/owlhead-cam/"}],
      "links": [["Sled Sicamous cameras", "https://sledsicamous.com/cameras/"]]},
     {"id": "whistler-sled", "name": "Whistler / Pemberton", "kind": "sled", "lat": 50.10, "lon": -123.15, "elev": 1600,
-     "pillows": ["Squamish", "Whistler", "Pemberton"],
+     "pillows": ["Callaghan"],
      "cams": [],
      "links": [["Whistler sled areas", "https://www.whistler.com/activities/snowmobiling/"]]},
 
@@ -160,7 +160,7 @@ def fetch_avalanche(loc):
         return {"value": r.get("value"), "display": r.get("display")}
 
     return {
-        "region": ((d.get("area") or {}).get("name")) or rep.get("title"),
+        "region": rep.get("title") or ((d.get("area") or {}).get("name")),
         "issued": rep.get("dateIssued"),
         "alp": band("alp"), "tln": band("tln"), "btl": band("btl"),
         "highlights": re.sub(r"<[^>]+>", "", rep.get("highlights") or "").strip()[:300],
@@ -222,6 +222,13 @@ def resolve_cam(cam):
     return None
 
 
+def too_old(c, days=3):
+    """Hide cams whose newest snapshot is more than a few days old (e.g. solar cams buried in snow)."""
+    if not c.get("time"):
+        return False
+    return (datetime.now() - datetime.fromisoformat(c["time"])).days >= days
+
+
 def stamp(ts):
     # camera filenames are local (Mountain/Pacific) time; keep as naive local string
     try:
@@ -266,7 +273,7 @@ def main():
             for cam in loc.get("cams", []):
                 try:
                     c = resolve_cam(cam)
-                    if c:
+                    if c and not too_old(c):
                         cams.append(c)
                 except Exception as e:  # noqa: BLE001
                     errors.append(f"cam {cam['name']}: {e}")
