@@ -1,0 +1,288 @@
+#!/usr/bin/env python3
+"""Fetch snow, forecast, avalanche and webcam data for the SledBros page.
+
+Writes site/data.json. Every source is optional: if one fails, the page
+still renders with whatever else came back, and the failure is logged.
+Run: python scripts/fetch_data.py [output_path]
+"""
+import csv
+import io
+import json
+import re
+import sys
+import urllib.request
+from datetime import datetime, timezone
+
+UA = {"User-Agent": "sledbros-snow-page/1.0 (+github pages)"}
+TZ = "America/Edmonton"
+
+# kind: sled | ski | prairie
+# elev: metres, the height we want the forecast for (riding / upper mountain)
+# pillows: name fragments of BC snow-pillow stations to show measured depth
+LOCATIONS = [
+    # --- Mountain sledding (main focus) ---
+    {"id": "valemount", "name": "Valemount", "kind": "sled", "lat": 52.62, "lon": -119.10, "elev": 1800,
+     "pillows": ["Yellowhead"],
+     "cams": [{"name": "Clemina Creek Cabin", "type": "varda", "slug": "clemina-creek"},
+              {"name": "Allan Creek Cabin", "type": "varda", "slug": "allan-creek"}],
+     "links": [["VARDA trail & cams", "https://ridevalemount.com/webcam/"]]},
+    {"id": "mcbride", "name": "McBride", "kind": "sled", "lat": 53.27, "lon": -120.05, "elev": 1800,
+     "pillows": ["McBride"],
+     "cams": [],
+     "links": [["Robson Valley Sled Club", "https://www.mcbridesnowmobile.com/"]]},
+    {"id": "golden", "name": "Golden", "kind": "sled", "lat": 51.40, "lon": -116.95, "elev": 1900,
+     "pillows": ["Kicking Horse", "Golden"],
+     "cams": [],
+     "links": [["Golden Snowmobile Club", "https://goldensnowmobileclub.com/"]]},
+    {"id": "revelstoke", "name": "Revelstoke", "kind": "sled", "lat": 51.08, "lon": -118.10, "elev": 1700,
+     "pillows": ["Revelstoke"],
+     "cams": [{"name": "Boulder Cabin", "type": "fixed", "url": "https://sledrevelstoke.com/cameras/revycam/CurrentImage.jpg"},
+              {"name": "Frisby", "type": "fixed", "url": "https://sledrevelstoke.com/cameras/gcfrisbycam/CurrentImage.jpg"}],
+     "links": [["Sled Revelstoke snowcams", "https://sledrevelstoke.com/snowcams/"]]},
+    {"id": "sicamous", "name": "Sicamous", "kind": "sled", "lat": 50.92, "lon": -118.85, "elev": 1700,
+     "pillows": ["Fly Hills", "Sicamous", "Mabel"],
+     "cams": [{"name": "Queest Cabin", "type": "wp_page", "url": "https://sledsicamous.com/queest-web-cam/"},
+              {"name": "Owlhead Cabin", "type": "wp_page", "url": "https://sledsicamous.com/owlhead-cam/"}],
+     "links": [["Sled Sicamous cameras", "https://sledsicamous.com/cameras/"]]},
+    {"id": "whistler-sled", "name": "Whistler / Pemberton", "kind": "sled", "lat": 50.10, "lon": -123.15, "elev": 1600,
+     "pillows": ["Squamish", "Whistler", "Pemberton"],
+     "cams": [],
+     "links": [["Whistler sled areas", "https://www.whistler.com/activities/snowmobiling/"]]},
+
+    # --- Ski resorts ---
+    {"id": "marmot", "name": "Marmot Basin", "kind": "ski", "lat": 52.80, "lon": -118.12, "elev": 2100,
+     "links": [["Snow report", "https://www.skimarmot.com/mountain/weather-conditions/"]]},
+    {"id": "sunshine", "name": "Sunshine Village", "kind": "ski", "lat": 51.08, "lon": -115.78, "elev": 2200,
+     "links": [["Snow report", "https://www.skibanff.com/conditions/"]]},
+    {"id": "lakelouise", "name": "Lake Louise", "kind": "ski", "lat": 51.44, "lon": -116.16, "elev": 2100,
+     "links": [["Snow report", "https://www.skilouise.com/conditions/"]]},
+    {"id": "revelstoke-ski", "name": "Revelstoke Mountain", "kind": "ski", "lat": 50.96, "lon": -118.16, "elev": 2000,
+     "links": [["Snow report", "https://www.revelstokemountainresort.com/mountain/conditions/snow-report/"]]},
+    {"id": "kickinghorse", "name": "Kicking Horse", "kind": "ski", "lat": 51.30, "lon": -117.05, "elev": 2000,
+     "links": [["Snow report", "https://kickinghorseresort.com/conditions/snow-report/"]]},
+    {"id": "sunpeaks", "name": "Sun Peaks", "kind": "ski", "lat": 50.88, "lon": -119.89, "elev": 1900,
+     "links": [["Snow report", "https://www.sunpeaksresort.com/ski-ride/weather-conditions-cams/snow-report"]]},
+    {"id": "whistler-ski", "name": "Whistler Blackcomb", "kind": "ski", "lat": 50.06, "lon": -122.95, "elev": 1850,
+     "links": [["Snow report", "https://www.whistlerblackcomb.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx"]]},
+
+    # --- Alberta prairie (low priority) ---
+    {"id": "swanhills", "name": "Swan Hills", "kind": "prairie", "lat": 54.71, "lon": -115.40},
+    {"id": "whitecourt", "name": "Whitecourt", "kind": "prairie", "lat": 54.14, "lon": -115.68},
+    {"id": "edson", "name": "Edson", "kind": "prairie", "lat": 53.58, "lon": -116.44},
+]
+
+BIG_DAY_CM = 10  # a forecast day at or above this is a "big dump"
+
+
+def log(*a):
+    print(*a, file=sys.stderr, flush=True)
+
+
+def get(url, timeout=30):
+    req = urllib.request.Request(url, headers=UA)
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.read()
+
+
+def get_json(url):
+    return json.loads(get(url))
+
+
+# ---------------------------------------------------------------- forecast
+def fetch_forecasts(locs):
+    """One Open-Meteo call for all locations. 3 past days + 10 forecast days."""
+    lat = ",".join(str(l["lat"]) for l in locs)
+    lon = ",".join(str(l["lon"]) for l in locs)
+    elev = ",".join(str(l.get("elev", "nan")) for l in locs)
+    url = ("https://api.open-meteo.com/v1/forecast?"
+           f"latitude={lat}&longitude={lon}&elevation={elev}"
+           "&daily=snowfall_sum,temperature_2m_max,temperature_2m_min,wind_speed_10m_max,weather_code"
+           "&hourly=freezing_level_height"
+           f"&past_days=3&forecast_days=10&timezone={TZ}")
+    data = get_json(url)
+    if isinstance(data, dict):
+        data = [data]
+    out = {}
+    for loc, d in zip(locs, data):
+        daily = d["daily"]
+        days = []
+        for i, day in enumerate(daily["time"]):
+            days.append({
+                "date": day,
+                "snow": round(daily["snowfall_sum"][i] or 0, 1),
+                "tmax": daily["temperature_2m_max"][i],
+                "tmin": daily["temperature_2m_min"][i],
+                "wind": daily["wind_speed_10m_max"][i],
+                "code": daily["weather_code"][i],
+            })
+        # freezing level: daily max of hourly values
+        fl = {}
+        h = d.get("hourly", {})
+        for t, v in zip(h.get("time", []), h.get("freezing_level_height", [])):
+            if v is not None:
+                k = t[:10]
+                fl[k] = max(fl.get(k, 0), v)
+        for day in days:
+            day["fzl"] = round(fl[day["date"]]) if day["date"] in fl else None
+        out[loc["id"]] = summarize(days)
+    return out
+
+
+def summarize(days):
+    today = datetime.now().astimezone().strftime("%Y-%m-%d")
+    past = [d for d in days if d["date"] < today]
+    future = [d for d in days if d["date"] >= today]
+    s = {
+        "past72": round(sum(d["snow"] for d in past[-3:]), 1),
+        "past24": round(past[-1]["snow"], 1) if past else 0,
+        "next3": round(sum(d["snow"] for d in future[:3]), 1),
+        "next7": round(sum(d["snow"] for d in future[:7]), 1),
+        "days": days,
+    }
+    big = next((d for d in future if d["snow"] >= BIG_DAY_CM), None)
+    s["nextBig"] = {"date": big["date"], "snow": big["snow"]} if big else None
+    return s
+
+
+# ---------------------------------------------------------------- avalanche
+def fetch_avalanche(loc):
+    url = f"https://api.avalanche.ca/forecasts/en/products/point?lat={loc['lat']}&long={loc['lon']}"
+    d = get_json(url)
+    rep = (d or {}).get("report") or {}
+    ratings = rep.get("dangerRatings") or []
+    if not ratings:
+        return None
+    first = ratings[0].get("ratings", {})
+
+    def band(k):
+        r = (first.get(k) or {}).get("rating") or {}
+        return {"value": r.get("value"), "display": r.get("display")}
+
+    return {
+        "region": ((d.get("area") or {}).get("name")) or rep.get("title"),
+        "issued": rep.get("dateIssued"),
+        "alp": band("alp"), "tln": band("tln"), "btl": band("btl"),
+        "highlights": re.sub(r"<[^>]+>", "", rep.get("highlights") or "").strip()[:300],
+        "url": d.get("url") or "https://avalanche.ca/map",
+    }
+
+
+# ---------------------------------------------------------------- snow pillows
+def fetch_pillows():
+    """BC River Forecast Centre automated snow depth (cm). Latest value per station."""
+    raw = get("https://www.env.gov.bc.ca/wsd/data_searches/snow/asws/data/SD.csv", timeout=60).decode("utf-8", "replace")
+    rows = list(csv.reader(io.StringIO(raw)))
+    header, body = rows[0], rows[1:]
+    latest = {}
+    for col in range(1, len(header)):
+        for r in reversed(body):
+            if col < len(r) and r[col].strip():
+                try:
+                    latest[header[col]] = {"depth": round(float(r[col])), "time": r[0]}
+                except ValueError:
+                    pass
+                break
+    log(f"pillows: {len(latest)} stations, newest row {body[-1][0] if body else 'none'}")
+    return latest
+
+
+def match_pillows(latest, frags):
+    hits = []
+    for name, v in latest.items():
+        if any(f.lower() in name.lower() for f in frags):
+            hits.append({"station": re.sub(r"^\S+\s+", "", name), **v})
+    return hits[:2]
+
+
+# ---------------------------------------------------------------- webcams
+def resolve_cam(cam):
+    t = cam["type"]
+    if t == "fixed":
+        return {"name": cam["name"], "img": cam["url"], "time": None}
+    if t == "varda":
+        html = get("https://ridevalemount.com/webcam/").decode("utf-8", "replace")
+        pat = rf"https://ridevalemount\.com/cms/wp-content/uploads/varda-camera-feed/{re.escape(cam['slug'])}/[^\"'\s]+?_(\d{{14}})\d*_TIMING\.jpg"
+        found = [(m.group(1), m.group(0)) for m in re.finditer(pat, html) if "/thumbs/" not in m.group(0)]
+        if not found:
+            return None
+        ts, url = max(found)
+        return {"name": cam["name"], "img": url, "time": stamp(ts)}
+    if t == "wp_page":
+        html = get(cam["url"]).decode("utf-8", "replace")
+        found = re.findall(r"https://sledsicamous\.com/wp-content/uploads/[^\"'\s]+?_(\d{14})\d*_TIMING[^\"'\s]*?\.jpg", html)
+        urls = re.findall(r"https://sledsicamous\.com/wp-content/uploads/[^\"'\s]+?_\d{14}\d*_TIMING[^\"'\s]*?\.jpg", html)
+        if not urls:
+            return None
+        ts, url = max(zip(found, urls))
+        return {"name": cam["name"], "img": url, "time": stamp(ts), "page": cam["url"]}
+    return None
+
+
+def stamp(ts):
+    # camera filenames are local (Mountain/Pacific) time; keep as naive local string
+    try:
+        return datetime.strptime(ts, "%Y%m%d%H%M%S").strftime("%Y-%m-%dT%H:%M")
+    except ValueError:
+        return None
+
+
+# ---------------------------------------------------------------- main
+def main():
+    out_path = sys.argv[1] if len(sys.argv) > 1 else "data.json"
+    errors = []
+
+    try:
+        fc = fetch_forecasts(LOCATIONS)
+    except Exception as e:  # noqa: BLE001
+        errors.append(f"forecast: {e}")
+        log("forecast failed:", e)
+        fc = {}
+
+    try:
+        pillows = fetch_pillows()
+    except Exception as e:  # noqa: BLE001
+        errors.append(f"snow pillows: {e}")
+        log("pillows failed:", e)
+        pillows = {}
+
+    result = []
+    for loc in LOCATIONS:
+        item = {k: loc[k] for k in ("id", "name", "kind", "lat", "lon")}
+        item["elev"] = loc.get("elev")
+        item["links"] = loc.get("links", [])
+        item["forecast"] = fc.get(loc["id"])
+        if loc["kind"] == "sled":
+            try:
+                item["avalanche"] = fetch_avalanche(loc)
+            except Exception as e:  # noqa: BLE001
+                errors.append(f"avalanche {loc['id']}: {e}")
+                item["avalanche"] = None
+            item["pillows"] = match_pillows(pillows, loc.get("pillows", [])) if pillows else []
+            cams = []
+            for cam in loc.get("cams", []):
+                try:
+                    c = resolve_cam(cam)
+                    if c:
+                        cams.append(c)
+                except Exception as e:  # noqa: BLE001
+                    errors.append(f"cam {cam['name']}: {e}")
+            item["cams"] = cams
+            log(f"{loc['id']}: aval={'yes' if item['avalanche'] else 'no'} "
+                f"pillows={[p['station'] for p in item['pillows']]} cams={[c['name'] for c in cams]}")
+        result.append(item)
+
+    data = {
+        "updated": datetime.now(timezone.utc).isoformat(timespec="minutes"),
+        "bigDayCm": BIG_DAY_CM,
+        "locations": result,
+        "errors": errors,
+    }
+    with open(out_path, "w") as f:
+        json.dump(data, f, separators=(",", ":"))
+    log(f"wrote {out_path}; {len(errors)} errors")
+    for e in errors:
+        log("  -", e)
+
+
+if __name__ == "__main__":
+    main()
