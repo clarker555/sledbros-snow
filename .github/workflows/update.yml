@@ -29,7 +29,7 @@ jobs:
         run: |
           mkdir -p _site
           cp index.html logo.svg _site/
-          python scripts/fetch_data.py _site/data.json
+          DEBUG=1 python scripts/fetch_data.py _site/data.json
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

@@ -6,6 +6,7 @@ still renders with whatever else came back, and the failure is logged.
 Run: python scripts/fetch_data.py [output_path]
 """
 import csv
+import os
 import io
 import json
 import re
@@ -30,7 +31,7 @@ LOCATIONS = [
      "pillows": ["McBride"],
      "cams": [],
      "links": [["Robson Valley Sled Club", "https://www.mcbridesnowmobile.com/"]]},
-    {"id": "golden", "name": "Golden", "kind": "sled", "lat": 51.40, "lon": -116.95, "elev": 1900,
+    {"id": "golden", "name": "Golden", "kind": "sled", "lat": 51.30, "lon": -117.20, "elev": 1900,
      "pillows": ["Kicking Horse", "Golden"],
      "cams": [],
      "links": [["Golden Snowmobile Club", "https://goldensnowmobileclub.com/"]]},
@@ -183,6 +184,9 @@ def fetch_pillows():
                     pass
                 break
     log(f"pillows: {len(latest)} stations, newest row {body[-1][0] if body else 'none'}")
+    if os.environ.get("DEBUG"):
+        for k, v in latest.items():
+            log(f"  station {k}: {v['depth']} cm")
     return latest
 
 
@@ -267,7 +271,10 @@ def main():
                 except Exception as e:  # noqa: BLE001
                     errors.append(f"cam {cam['name']}: {e}")
             item["cams"] = cams
-            log(f"{loc['id']}: aval={'yes' if item['avalanche'] else 'no'} "
+            f_ = item["forecast"] or {}
+            log(f"{loc['id']}: fc={f_.get('past72')}/{f_.get('next7')} big={f_.get('nextBig')} "
+                f"aval={(item['avalanche'] or {}).get('region')} {(item['avalanche'] or {}).get('alp')} "
+                f"camtimes={[c.get('time') for c in cams]} "
                 f"pillows={[p['station'] for p in item['pillows']]} cams={[c['name'] for c in cams]}")
         result.append(item)
 
