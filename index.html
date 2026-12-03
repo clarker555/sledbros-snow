@@ -75,6 +75,7 @@ h2::before{content:"";width:6px;height:22px;background:var(--red);display:inline
 .cam img{width:100%;height:100%;object-fit:cover;display:block}
 .cam .cap{position:absolute;left:0;right:0;bottom:0;padding:14px 6px 4px;font-size:11px;background:linear-gradient(transparent,rgba(0,0,0,.85))}
 .cam .cap.stale{color:#ffb3b3}
+.cams.ski{padding:12px 0 0;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
 .links{padding:10px 14px 12px;margin-top:auto;display:flex;gap:12px;flex-wrap:wrap;font-size:12px}
 
 /* compact table for ski / prairie */
@@ -212,6 +213,7 @@ async function main(){
     <section id="ski"><h2>Ski hills</h2>
       <p class="sub">Modelled at upper mountain. Tap a name for the resort's own snow report.</p>
       ${table(by('ski'), true)}
+      ${(() => { const cs = by('ski').flatMap(L => L.cams || []); return cs.length ? `<div class="cams ski">${cs.map(c => camTile(c)).join('')}</div>` : ''; })()}
     </section>
     <section id="prairie"><h2>Alberta prairie</h2>
       ${table(by('prairie'), false)}

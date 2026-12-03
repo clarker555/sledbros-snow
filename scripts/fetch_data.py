@@ -25,7 +25,8 @@ LOCATIONS = [
     {"id": "valemount", "name": "Valemount", "kind": "sled", "lat": 52.62, "lon": -119.10, "elev": 1800,
      "pillows": ["Yellowhead"],
      "cams": [{"name": "Clemina Creek Cabin", "type": "varda", "slug": "clemina-creek"},
-              {"name": "Allan Creek Cabin", "type": "varda", "slug": "allan-creek"}],
+              {"name": "Allan Creek Cabin", "type": "varda", "slug": "allan-creek"},
+              {"name": "Westridge (Valemount)", "type": "fixed", "url": "https://www.cclnetworks.ca/mms-westridge-cam.jpg"}],
      "links": [["VARDA trail & cams", "https://ridevalemount.com/webcam/"]]},
     {"id": "mcbride", "name": "McBride", "kind": "sled", "lat": 53.27, "lon": -120.05, "elev": 1800,
      "pillows": ["McBride"],
@@ -33,12 +34,15 @@ LOCATIONS = [
      "links": [["Robson Valley Sled Club", "https://www.mcbridesnowmobile.com/"]]},
     {"id": "golden", "name": "Golden", "kind": "sled", "lat": 51.30, "lon": -117.20, "elev": 1900,
      "pillows": ["Rogers Pass"],
-     "cams": [],
+     "cams": [{"name": "Mt Abbott (Rogers Pass)", "type": "fixed", "url": "https://www.pc.gc.ca/images/remotecamera/sarnif/Abbott/landscape.jpg"},
+              {"name": "Rogers Pass highway", "type": "fixed", "url": "https://www.drivebc.ca/images/101.jpg"}],
      "links": [["Golden Snowmobile Club", "https://goldensnowmobileclub.com/"]]},
     {"id": "revelstoke", "name": "Revelstoke", "kind": "sled", "lat": 51.08, "lon": -118.10, "elev": 1700,
      "pillows": ["Rogers Pass", "Revelstoke"],
      "cams": [{"name": "Boulder Cabin", "type": "fixed", "url": "https://sledrevelstoke.com/cameras/revycam/CurrentImage.jpg"},
-              {"name": "Frisby", "type": "fixed", "url": "https://sledrevelstoke.com/cameras/gcfrisbycam/CurrentImage.jpg"}],
+              {"name": "Frisby", "type": "fixed", "url": "https://sledrevelstoke.com/cameras/gcfrisbycam/CurrentImage.jpg"},
+              {"name": "Yeti Cam", "type": "fixed", "url": "https://sledrevelstoke.com/cameras/yeticam/CurrentImage.jpg"},
+              {"name": "Mt Fidelity snow stake", "type": "fixed", "url": "https://www.pc.gc.ca/images/remotecamera/sarnif/fidelity/snowstake.jpg"}],
      "links": [["Sled Revelstoke snowcams", "https://sledrevelstoke.com/snowcams/"]]},
     {"id": "sicamous", "name": "Sicamous", "kind": "sled", "lat": 50.92, "lon": -118.85, "elev": 1700,
      "pillows": ["Enderby"],
@@ -58,6 +62,8 @@ LOCATIONS = [
     {"id": "lakelouise", "name": "Lake Louise", "kind": "ski", "lat": 51.44, "lon": -116.16, "elev": 2100,
      "links": [["Snow report", "https://www.skilouise.com/conditions/"]]},
     {"id": "revelstoke-ski", "name": "Revelstoke Mountain", "kind": "ski", "lat": 50.96, "lon": -118.16, "elev": 2000,
+     "cams": [{"name": "Revelstoke: Stoke Chair", "type": "fixed", "url": "https://www.revelstokemountainresort.com/uploads/stoke/stoke.jpg"},
+              {"name": "Revelstoke: Ripper", "type": "fixed", "url": "https://www.revelstokemountainresort.com/uploads/ripper/ripper.jpg"}],
      "links": [["Snow report", "https://www.revelstokemountainresort.com/mountain/conditions/snow-report/"]]},
     {"id": "kickinghorse", "name": "Kicking Horse", "kind": "ski", "lat": 51.30, "lon": -117.05, "elev": 2000,
      "links": [["Snow report", "https://kickinghorseresort.com/conditions/snow-report/"]]},
@@ -262,6 +268,8 @@ def main():
         item["elev"] = loc.get("elev")
         item["links"] = loc.get("links", [])
         item["forecast"] = fc.get(loc["id"])
+        if loc["kind"] == "ski":
+            item["cams"] = [c for c in (resolve_cam(c) for c in loc.get("cams", [])) if c]
         if loc["kind"] == "sled":
             try:
                 item["avalanche"] = fetch_avalanche(loc)
