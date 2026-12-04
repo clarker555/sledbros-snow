@@ -238,6 +238,71 @@ def summarize(days):
     return s
 
 
+# ---------------------------------------------------------------- highway cams
+_HWY = None
+HWY_CSV = ("https://catalogue.data.gov.bc.ca/dataset/6b39a910-6c77-476f-ac96-7b4f18849b1c/"
+           "resource/a9d52d85-8402-4ce7-b2ac-a2779837c48a/download/webcams.csv")
+
+
+def load_hwy_cams():
+    """BC HighwayCams open data CSV -> list of {name, lat, lon, img}. Column names vary, so match loosely."""
+    global _HWY
+    if _HWY is not None:
+        return _HWY
+    raw = get(HWY_CSV, timeout=60).decode("utf-8-sig", "replace")
+    rows = list(csv.DictReader(io.StringIO(raw)))
+    hdr = list(rows[0].keys()) if rows else []
+    log("hwy cam columns:", hdr)
+
+    def col(*keys, avoid=()):
+        for h in hdr:
+            hl = h.lower()
+            if any(k in hl for k in keys) and not any(a in hl for a in avoid):
+                return h
+        return None
+    c_lat, c_lon = col("lat"), col("lon", "lng")
+    c_name, c_cap = col("name", avoid=("file",)), col("caption", "description")
+    c_img = col("image", "url", avoid=("thumb",))
+    c_id = col("id")
+    out = []
+    for r in rows:
+        try:
+            lat, lon = float(r[c_lat]), float(r[c_lon])
+        except (TypeError, ValueError, KeyError):
+            continue
+        img = (r.get(c_img) or "").strip() if c_img else ""
+        if not img.startswith("http") and c_id and r.get(c_id):
+            img = f"https://images.drivebc.ca/bchighwaycam/pub/cameras/{r[c_id].strip()}.jpg"
+        if not img.startswith("http"):
+            continue
+        name = (r.get(c_name) or "").strip() if c_name else ""
+        cap = (r.get(c_cap) or "").strip() if c_cap else ""
+        out.append({"name": name or cap or "Highway cam", "caption": cap, "lat": lat, "lon": lon, "img": img})
+    log(f"hwy cams loaded: {len(out)}; sample: {out[:1]}")
+    _HWY = out
+    return out
+
+
+def nearest_hwy_cams(lat, lon, n=2, max_km=60):
+    import math
+    def km(a, b, c, d):
+        p = math.pi / 180
+        x = (d - b) * p * math.cos((a + c) / 2 * p); y = (c - a) * p
+        return 6371 * math.hypot(x, y)
+    cams = sorted(load_hwy_cams(), key=lambda c: km(lat, lon, c["lat"], c["lon"]))
+    picked, seen = [], set()
+    for c in cams:
+        d = km(lat, lon, c["lat"], c["lon"])
+        if d > max_km or len(picked) >= n:
+            break
+        base = c["name"].split(" - ")[0]
+        if base in seen:
+            continue
+        seen.add(base)
+        picked.append({"name": f"Hwy: {c['name']}"[:48], "img": c["img"], "time": None, "hwy": True, "km": round(d)})
+    return picked
+
+
 # ---------------------------------------------------------------- grooming
 def fetch_grooming_page(url):
     html = get(url).decode("utf-8", "replace")
@@ -489,6 +554,15 @@ def main():
                         cams.append(c)
                 except Exception as e:  # noqa: BLE001
                     errors.append(f"cam {cam['name']}: {e}")
+            if loc["kind"] == "sled":
+                try:
+                    have = {c["img"] for c in cams}
+                    hw = [c for c in nearest_hwy_cams(loc.get("hwy_lat", loc["lat"]), loc.get("hwy_lon", loc["lon"]),
+                                                       n=loc.get("hwy_n", 2)) if c["img"] not in have]
+                    cams += hw
+                    log(f"  hwy cams {loc['id']}: {[(c['name'], c['km']) for c in hw]}")
+                except Exception as e:  # noqa: BLE001
+                    errors.append(f"hwy cams {loc['id']}: {e}")
             item["cams"] = cams
             areas = []
             for a in AREAS.get(loc["id"], []):

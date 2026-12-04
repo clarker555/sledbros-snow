@@ -137,6 +137,7 @@ h2::before{content:"";width:6px;height:22px;background:var(--red);display:inline
 .dnote,.rep{font-size:11px;color:var(--muted);margin-top:6px}
 .jump{display:inline-block;margin-top:8px;font-size:12px}
 @media (max-width:560px){ .brow{grid-template-columns:18px 86px 1fr 58px 10px;gap:6px} .drill{margin-left:0} .dt th:nth-child(2),.dt td:nth-child(2){display:none} }
+.disc{font-size:11px;color:var(--muted);font-style:italic;margin:18px 0 0;text-align:center;max-width:720px;margin-left:auto;margin-right:auto}
 .credit{margin:24px 0 0;padding:16px;display:flex;align-items:center;justify-content:center;gap:20px;flex-wrap:wrap;background:#000;border:1px solid var(--line);border-radius:12px;font-size:13px;color:var(--muted)}
 .credit img{display:block;height:76px;width:auto}
 .credit .ctext{text-align:left;line-height:1.5}
@@ -388,13 +389,12 @@ async function main(){
     <section id="prairie"><h2>Alberta prairie</h2>
       ${table(by('prairie'), false)}
     </section>
-    <p class="note">Forecast: Open-Meteo. Avalanche: Avalanche Canada. Snowpack: BC River Forecast Centre. Cams: VARDA, Sled Revelstoke, Sled Sicamous.
-      Model numbers are estimates. Always check the avalanche forecast before riding.
-      ${(data.errors || []).length ? `<br><span class="err">Some sources didn't respond on the last update (${data.errors.length}).</span>` : ''}</p>
+    ${(data.errors || []).length ? `<p class="note err">Some sources didn't respond on the last update (${data.errors.length}).</p>` : ''}
+    <p class="disc">Snow, weather, avalanche, grooming and camera info is pulled automatically from Open-Meteo, Avalanche Canada, avalanche.org, BC River Forecast Centre, NRCS SNOTEL, DriveBC, Parks Canada and local snowmobile club sites. It may be delayed or wrong. Always check the official source and the avalanche forecast before you ride.</p>
     <footer class="credit">
       <img src="eric-clark-realtor.jpg" alt="Eric Clark, REALTOR®, MaxWell Progressive" width="216" height="76">
       <div class="ctext">
-        <div class="cby">Snow report provided by</div>
+        <div class="cby">Sponsored by</div>
         <div class="cname">Eric Clark, REALTOR® · MaxWell Progressive</div>
         <div class="cline">Serving Edmonton &amp; Area</div>
         <div class="ccontact"><a href="tel:+17809373410">780.937.3410</a><a href="mailto:info@ericclark.ca">info@ericclark.ca</a></div>
