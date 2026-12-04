@@ -335,11 +335,20 @@ def load_ab_cams():
         for v in views:
             u = v.get("Url") or ""
             if u.startswith("http") and (v.get("Status") in (None, "Enabled")):
-                nm = c.get("Location") or c.get("Name") or c.get("Roadway") or "Highway cam"
-                out.append({"name": f"{c.get('Roadway') or ''} {nm}".strip(), "lat": lat, "lon": lon, "img": u})
+                nm = c.get("Location") or c.get("Name") or "Highway cam"
+                nm = " ".join(w for w in nm.split() if "_" not in w).title() if "_" in nm else nm
+                road = c.get("Roadway") or ""
+                if road and not nm.lower().startswith(road.lower()):
+                    nm = f"{road}: {nm}"
+                out.append({"name": nm, "lat": lat, "lon": lon, "img": u})
                 break
-    if d:
-        log("ab511 sample:", json.dumps((d or [None])[0])[:300])
+    if out:
+        try:
+            req = urllib.request.Request(out[0]["img"], headers=UA)
+            with urllib.request.urlopen(req, timeout=20) as r:
+                log("ab511 image check:", r.status, r.headers.get("Content-Type"))
+        except Exception as e:  # noqa: BLE001
+            log("ab511 image check failed:", e)
     _AB = out
     return out
 
