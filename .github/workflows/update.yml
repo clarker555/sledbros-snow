@@ -30,6 +30,8 @@ jobs:
           mkdir -p _site
           cp index.html logo.svg grooming.json eric-clark-realtor.jpg _site/
           python scripts/fetch_data.py _site/data.json
+        env:
+          AB511_KEY: ${{ secrets.AB511_KEY }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

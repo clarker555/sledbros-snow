@@ -315,15 +315,16 @@ def load_ab_cams():
     if _AB is not None:
         return _AB
     d = None
-    for url in ("https://511.alberta.ca/api/v2/get/cameras?format=json",
-                "https://511.alberta.ca/api/v2/get/cameras",
-                "https://511.alberta.ca/api/getcameras?format=json"):
-        try:
-            d = get_json(url)
-            log("ab511 ok:", url, type(d).__name__, len(d) if hasattr(d, "__len__") else "")
-            break
-        except Exception as e:  # noqa: BLE001
-            log("ab511 failed:", url, e)
+    key = os.environ.get("AB511_KEY", "").strip()
+    if not key:
+        log("ab511: no AB511_KEY secret set; skipping Alberta cams")
+        _AB = []
+        return _AB
+    try:
+        d = get_json(f"https://511.alberta.ca/api/v2/get/cameras?key={key}&format=json")
+        log("ab511 ok:", len(d))
+    except Exception as e:  # noqa: BLE001
+        log("ab511 failed:", e)
     out = []
     for c in d or []:
         try:
