@@ -28,7 +28,7 @@ jobs:
       - name: Fetch data
         run: |
           mkdir -p _site
-          cp index.html logo.svg _site/
+          cp index.html logo.svg grooming.json eric-clark-realtor.jpg _site/
           python scripts/fetch_data.py _site/data.json
       - uses: actions/upload-pages-artifact@v3
         with:

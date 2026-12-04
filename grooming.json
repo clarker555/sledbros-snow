@@ -1,0 +1,5 @@
+{
+  "_how_to_edit": "Add or change a line under areas, then Commit. Key is zone/Area exactly as on the page. status: short text like Groomed, Not groomed, Closed. date: YYYY-MM-DD. note is optional (shows on hover). Zones: valemount, blueriver, mcbride, golden, revelstoke, sicamous, whistler-sled.",
+  "_example": {"revelstoke/Boulder": {"status": "Groomed", "date": "2026-12-03", "note": "Main trail to cabin"}},
+  "areas": {}
+}

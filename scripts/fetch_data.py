@@ -25,11 +25,12 @@ LOCATIONS = [
     {"id": "valemount", "name": "Valemount", "kind": "sled", "lat": 52.62, "lon": -119.10, "elev": 1800,
      "pillows": ["Yellowhead"],
      "cams": [{"name": "Clemina Creek Cabin", "type": "varda", "slug": "clemina-creek"},
+              {"name": "Allan Creek Cabin", "type": "varda", "slug": "allan-creek"},
               {"name": "Westridge (Valemount)", "type": "fixed", "url": "https://www.cclnetworks.ca/mms-westridge-cam.jpg"}],
      "links": [["VARDA trail & cams", "https://ridevalemount.com/webcam/"]]},
     {"id": "blueriver", "name": "Blue River", "kind": "sled", "lat": 52.10, "lon": -119.25, "elev": 1800,
      "pillows": ["Mount Cook"],
-     "cams": [{"name": "Allan Creek Cabin", "type": "varda", "slug": "allan-creek"}],
+     "cams": [],
      "links": [["VARDA trail & cams", "https://ridevalemount.com/webcam/"]]},
     {"id": "mcbride", "name": "McBride", "kind": "sled", "lat": 53.27, "lon": -120.05, "elev": 1800,
      "pillows": ["McBride"],
@@ -92,6 +93,58 @@ LOCATIONS = [
     {"id": "whitecourt", "name": "Whitecourt", "kind": "prairie", "lat": 54.14, "lon": -115.68},
     {"id": "edson", "name": "Edson", "kind": "prairie", "lat": 53.58, "lon": -116.44},
 ]
+
+# Riding areas inside each sled zone. Coordinates are approximate (alpine near
+# the cabin / main bowl); only Allan Creek and Clemina come from published GPS.
+# "approx": True marks spots placed from descriptions, not a published point.
+AREAS = {
+    "valemount": [
+        {"name": "Clemina Creek", "lat": 52.538, "lon": -118.947, "elev": 2000},
+        {"name": "Allan Creek", "lat": 52.577, "lon": -119.161, "elev": 2000},
+        {"name": "Keyhole", "lat": 52.56, "lon": -118.99, "elev": 2000, "approx": True},
+        {"name": "Chappell Creek", "lat": 52.36, "lon": -119.17, "elev": 2100, "approx": True},
+        {"name": "Westridge", "lat": 52.84, "lon": -119.33, "elev": 1600, "approx": True},
+        {"name": "Oasis", "lat": 52.95, "lon": -119.20, "elev": 1900, "approx": True},
+    ],
+    "mcbride": [
+        {"name": "Bell Mountain", "lat": 53.33, "lon": -120.33, "elev": 1800, "approx": True},
+        {"name": "Lucille Mountain", "lat": 53.25, "lon": -120.42, "elev": 1800, "approx": True},
+        {"name": "Renshaw", "lat": 53.42, "lon": -120.02, "elev": 1900, "approx": True},
+        {"name": "Tommy Creek", "lat": 53.22, "lon": -120.12, "elev": 1800, "approx": True},
+    ],
+    "golden": [
+        {"name": "Quartz Creek", "lat": 51.33, "lon": -117.38, "elev": 2000, "approx": True},
+        {"name": "Gorman Lake", "lat": 51.33, "lon": -117.10, "elev": 1900, "approx": True},
+        {"name": "Silent Pass", "lat": 50.98, "lon": -116.75, "elev": 2100, "approx": True},
+    ],
+    "revelstoke": [
+        {"name": "Boulder", "lat": 51.03, "lon": -118.05, "elev": 1900, "approx": True},
+        {"name": "Frisby Ridge", "lat": 51.12, "lon": -118.27, "elev": 1900, "approx": True},
+        {"name": "Keystone / Standard", "lat": 51.33, "lon": -118.35, "elev": 2100, "approx": True},
+        {"name": "Sale Mountain", "lat": 51.18, "lon": -118.38, "elev": 2000, "approx": True},
+        {"name": "Hall Mountain", "lat": 50.70, "lon": -117.95, "elev": 1800, "approx": True},
+        {"name": "Akolkolex", "lat": 50.86, "lon": -118.05, "elev": 1800, "approx": True},
+    ],
+    "sicamous": [
+        {"name": "Owlhead", "lat": 50.90, "lon": -118.68, "elev": 1900, "approx": True},
+        {"name": "Queest", "lat": 51.02, "lon": -118.80, "elev": 1900, "approx": True},
+        {"name": "Blue Lake", "lat": 50.88, "lon": -118.74, "elev": 1800, "approx": True},
+        {"name": "Eagle Pass", "lat": 50.97, "lon": -118.55, "elev": 2000, "approx": True},
+        {"name": "Hunters Range", "lat": 50.62, "lon": -118.85, "elev": 1900, "approx": True},
+    ],
+    "whistler-sled": [
+        {"name": "Brandywine", "lat": 50.06, "lon": -123.15, "elev": 1700, "approx": True},
+        {"name": "Rutherford / Icecap", "lat": 50.38, "lon": -123.00, "elev": 1900, "approx": True},
+        {"name": "Hurley", "lat": 50.65, "lon": -122.95, "elev": 1600, "approx": True},
+        {"name": "Miller / Meadows", "lat": 50.48, "lon": -123.10, "elev": 1600, "approx": True},
+    ],
+}
+
+# Club grooming pages: we show their last-updated date and a short snippet.
+GROOMING_PAGES = {
+    "valemount": "https://ridevalemount.com/snowmobiling/grooming-updates/",
+    "revelstoke": "https://sledrevelstoke.com/grooming-reports/",
+}
 
 BIG_DAY_CM = 10  # a forecast day at or above this is a "big dump"
 
@@ -164,6 +217,18 @@ def summarize(days):
     big = next((d for d in future if d["snow"] >= BIG_DAY_CM), None)
     s["nextBig"] = {"date": big["date"], "snow": big["snow"]} if big else None
     return s
+
+
+# ---------------------------------------------------------------- grooming
+def fetch_grooming_page(url):
+    html = get(url).decode("utf-8", "replace")
+    m = re.search(r'(?:article:modified_time|dateModified)"?\s*(?:content=|:)\s*"([0-9T:+-]{10,25})', html)
+    updated = m.group(1)[:10] if m else None
+    body = re.sub(r"(?is)<(script|style|header|nav|footer)[^>]*>.*?</\1>", " ", html)
+    m2 = re.search(r"(?is)<(?:main|article)[^>]*>(.*?)</(?:main|article)>", body)
+    text = re.sub(r"<[^>]+>", " ", m2.group(1) if m2 else body)
+    text = re.sub(r"\s+", " ", text).strip()
+    return {"url": url, "updated": updated, "snippet": text[:400]}
 
 
 # ---------------------------------------------------------------- avalanche
@@ -350,6 +415,14 @@ def main():
         log("forecast failed:", e)
         fc = {}
 
+    area_locs = [{"id": f"{z}/{a['name']}", **a} for z, lst in AREAS.items() for a in lst]
+    try:
+        area_fc = fetch_forecasts(area_locs)
+    except Exception as e:  # noqa: BLE001
+        errors.append(f"area forecast: {e}")
+        log("area forecast failed:", e)
+        area_fc = {}
+
     try:
         pillows = fetch_pillows()
     except Exception as e:  # noqa: BLE001
@@ -390,6 +463,19 @@ def main():
                 except Exception as e:  # noqa: BLE001
                     errors.append(f"cam {cam['name']}: {e}")
             item["cams"] = cams
+            areas = []
+            for a in AREAS.get(loc["id"], []):
+                f = area_fc.get(f"{loc['id']}/{a['name']}") or {}
+                areas.append({"name": a["name"], "elev": a["elev"], "approx": a.get("approx", False),
+                              "past72": f.get("past72"), "next3": f.get("next3"), "next7": f.get("next7"),
+                              "nextBig": f.get("nextBig"),
+                              "warmDays": sum(1 for d in f.get("days", [])[3:10] if (d.get("tmax") or -99) > 1)})
+            item["areas"] = areas
+            if loc["id"] in GROOMING_PAGES:
+                try:
+                    item["groomingReport"] = fetch_grooming_page(GROOMING_PAGES[loc["id"]])
+                except Exception as e:  # noqa: BLE001
+                    errors.append(f"grooming {loc['id']}: {e}")
             f_ = item["forecast"] or {}
             log(f"{loc['id']}: fc={f_.get('past72')}/{f_.get('next7')} big={f_.get('nextBig')} "
                 f"aval={(item['avalanche'] or {}).get('region')} {(item['avalanche'] or {}).get('alp') or (item['avalanche'] or {}).get('overall')} "

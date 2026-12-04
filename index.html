@@ -30,6 +30,7 @@ header{position:sticky;top:0;z-index:5;background:rgba(11,11,11,.94);backdrop-fi
 nav{max-width:1100px;margin:0 auto;padding:0 16px 8px;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
 nav a{flex:none;text-decoration:none;color:var(--text);font:600 13px Inter;padding:6px 12px;border:1px solid var(--line);border-radius:999px}
 nav a:hover{border-color:var(--gold);color:var(--gold)}
+section{scroll-margin-top:110px}
 h2{font:700 22px/1.1 Oswald,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--gold);margin:28px 0 12px;display:flex;align-items:center;gap:10px}
 h2::before{content:"";width:6px;height:22px;background:var(--red);display:inline-block}
 .sub{color:var(--muted);font-size:13px;margin:-6px 0 14px}
@@ -95,6 +96,47 @@ h2::before{content:"";width:6px;height:22px;background:var(--red);display:inline
 .tbl tr:last-child td{border-bottom:0}
 .tbl .hide-s{}
 @media (max-width:560px){ .tbl .hide-s{display:none} .grid{grid-template-columns:1fr} .row{grid-template-columns:92px 1fr 50px} }
+
+/* best place */
+.best{margin-top:18px;background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--red);border-radius:12px;padding:14px}
+.bhead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.bhead h3{margin:0;font:700 22px Oswald,sans-serif;color:var(--gold);text-transform:uppercase;letter-spacing:.04em}
+.btabs{display:flex;gap:6px}
+.btabs button{font:600 12px Inter;color:var(--text);background:none;border:1px solid var(--line);border-radius:999px;padding:6px 11px;cursor:pointer}
+.btabs button.on{background:var(--red);border-color:var(--red)}
+.brow{display:grid;grid-template-columns:20px 96px 1fr 44px 14px;gap:8px;align-items:center;padding:8px 4px;border-radius:8px;cursor:pointer}
+.brow:hover,.brow.open{background:var(--panel2)}
+.brow .rk{font:700 16px Oswald;color:var(--muted)}
+.brow .bn{font-weight:600;line-height:1.15}
+.brow .bn small{display:block;font-weight:400;font-size:11px;color:var(--muted)}
+.brow .bb{display:flex;flex-direction:column;gap:3px}
+.brow .pk{display:block;height:3px;background:#8a8a8a;border-radius:2px}
+.brow .sn{display:flex;height:16px;background:#232323;border-radius:4px;overflow:hidden}
+.brow .sn i{display:block;height:100%}
+.p72{background:#9c9c9c}.n3{background:var(--red)}.n7{background:var(--gold)}
+.brow .sc{font:700 17px Oswald;text-align:center;border-radius:6px;padding:2px 0;color:#fff}
+.brow .chev{color:var(--muted);font-size:12px}
+.bleg{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-top:10px}
+.bleg b{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.bleg .lp{height:3px;vertical-align:2px;background:#8a8a8a}.bleg .l72{background:#9c9c9c}.bleg .l3{background:var(--red)}.bleg .l7{background:var(--gold)}
+.bfoot{font-size:11px;color:var(--muted);margin-top:6px}
+.drill{margin:2px 0 8px 28px;padding:10px 12px;background:#121212;border:1px solid var(--line);border-radius:8px}
+.dt{width:100%;border-collapse:collapse;font-size:13px}
+.dt th{font:600 10px Inter;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);text-align:right;padding:4px}
+.dt td{padding:6px 4px;border-top:1px solid var(--line);text-align:right}
+.dt th:first-child,.dt td:first-child{text-align:left}
+.dt td small{display:block;font-size:10px;color:var(--muted)}
+.dt td.g{color:var(--gold);font-weight:700}
+.dt tr.top td:first-child{color:var(--gold);font-weight:700}
+.dt td.gr{font-size:12px}
+.gok{color:var(--low)}.gwarn{color:var(--con)}.gnone{color:var(--muted)}
+.dnote,.rep{font-size:11px;color:var(--muted);margin-top:6px}
+.jump{display:inline-block;margin-top:8px;font-size:12px}
+@media (max-width:560px){ .brow{grid-template-columns:18px 78px 1fr 40px 10px;gap:6px} .drill{margin-left:0} .dt th:nth-child(2),.dt td:nth-child(2){display:none} }
+.credit{margin:20px 0 0;padding:14px 0 6px;border-top:1px solid var(--line);text-align:center;font-size:12px;color:var(--muted)}
+.credit img{display:block;margin:4px auto 4px;height:76px;width:auto;border-radius:6px}
+.credit .cby{text-transform:uppercase;letter-spacing:.08em;font-size:10px}
+.credit a{color:var(--text);text-decoration:none}
 .note{color:var(--muted);font-size:12px;margin-top:24px;border-top:1px solid var(--line);padding-top:12px}
 .err{color:#ffb3b3}
 .loading{padding:60px 0;text-align:center;color:var(--muted)}
@@ -107,7 +149,7 @@ h2::before{content:"";width:6px;height:22px;background:var(--red);display:inline
     <div class="upd" id="upd">Loading…</div>
   </div>
   <nav>
-    <a href="#sled">Sled zones</a><a href="#us">US sledding</a><a href="#ski">Ski hills</a><a href="#prairie">Alberta prairie</a>
+    <a href="#best">Best place</a><a href="#sled">Sled zones</a><a href="#us">US sledding</a><a href="#ski">Ski hills</a><a href="#prairie">Alberta prairie</a>
   </nav>
 </header>
 <main class="wrap" id="app"><div class="loading">Checking the snow…</div></main>
@@ -206,6 +248,97 @@ function board(sled){
       <div class="bar"><i style="width:${L.forecast.next7 / max * 100}%"></i></div><div class="v">${cm(L.forecast.next7)} cm</div></div>`).join('')}</div>`;
 }
 
+
+/* ---------- Best place to sled ---------- */
+let BEST = {tab: '7d', open: null, zones: [], grooming: {}};
+const AVY_PEN = {considerable: 5, high: 15, extreme: 25};
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+function windowDays(f, tab){
+  const t = today();
+  const fut = (f.days || []).filter(d => d.date >= t);
+  return tab === 'now' ? fut.slice(0, 1) : tab === '3d' ? fut.slice(0, 3) : fut.slice(0, 7);
+}
+
+function sledScore(L, tab){
+  const f = L.forecast; if (!f) return null;
+  const p72 = f.past72 || 0, n3 = f.next3 || 0, n7 = f.next7 || 0;
+  const pk = (L.pillows || [])[0];
+  const depth = pk ? pk.depth : null;
+  const base = depth == null ? 0.5 : clamp(depth / 200, 0, 1);
+  let s;
+  if (tab === 'now') s = clamp(p72 / 40, 0, 1) * 45 + base * 35 + clamp(n3 / 30, 0, 1) * 20;
+  else if (tab === '3d') s = clamp(p72 / 40, 0, 1) * 20 + base * 25 + clamp(n3 / 40, 0, 1) * 55;
+  else s = clamp(p72 / 40, 0, 1) * 10 + base * 25 + clamp(n7 / 80, 0, 1) * 65;
+  const a = L.avalanche || {};
+  const avy = ((a.alp || a.overall || {}).value) || '';
+  s -= AVY_PEN[avy] || 0;
+  const wd = windowDays(f, tab);
+  s -= Math.min(15, wd.filter(d => d.tmax > 1).length * 5);
+  s -= wd.filter(d => d.wind > 60).length * 3;
+  return Math.round(clamp(s, 0, 100));
+}
+
+function scoreColor(v){ return v >= 70 ? 'var(--red)' : v >= 50 ? 'var(--gold)' : '#3a3a3a'; }
+
+function groomCell(zoneId, area, report){
+  const g = BEST.grooming[zoneId + '/' + area.name];
+  if (g && g.status){
+    const ok = /groom|good|open/i.test(g.status) && !/not/i.test(g.status);
+    const when = g.date ? ' ' + fmtDay(g.date) : '';
+    return `<span class="${ok ? 'gok' : 'gwarn'}" title="${esc(g.note || '')}">${esc(g.status)}${when}</span>`;
+  }
+  return report ? `<a href="${esc(report.url)}" target="_blank" rel="noopener">Club report</a>` : `<span class="gnone">Check club</span>`;
+}
+
+function drill(L){
+  const areas = (L.areas || []).slice();
+  const rep = L.groomingReport;
+  const key = BEST.tab === '7d' ? 'next7' : 'next3';
+  areas.sort((a, b) => (b[key] || 0) - (a[key] || 0));
+  const top = areas[0];
+  const rows = areas.map(a => `<tr class="${a === top && (a[key] || 0) > 0 ? 'top' : ''}">
+      <td>${esc(a.name)}${a.approx ? '<sup title="Approximate location">~</sup>' : ''}<small>${a.elev} m</small></td>
+      <td>${cm(a.past72)}</td><td class="${(a.next3||0) >= 15 ? 'g' : ''}">${cm(a.next3)}</td><td class="${(a.next7||0) >= 25 ? 'g' : ''}">${cm(a.next7)}</td>
+      <td class="gr">${groomCell(L.id, a, rep)}</td></tr>`).join('');
+  const repLine = rep ? `<div class="rep">Club grooming report${rep.updated ? ' updated <b>' + fmtDate(rep.updated) + '</b>' : ''}: ${esc((rep.snippet || '').slice(0, 160))}… <a href="${esc(rep.url)}" target="_blank" rel="noopener">Read ↗</a></div>` : '';
+  return `<div class="drill">
+    ${areas.length ? `<table class="dt"><thead><tr><th>Riding area</th><th>Last 72h</th><th>Next 3d</th><th>Next 7d</th><th>Grooming</th></tr></thead><tbody>${rows}</tbody></table>
+    <div class="dnote">Snow in cm, modelled at each area's elevation. <sup>~</sup> = approximate location.</div>`
+      : `<div class="dnote">No riding areas listed yet for ${esc(L.name)}.</div>`}
+    ${repLine}
+    <a class="jump" href="#${esc(L.id)}">Full ${esc(L.name)} card ↓</a></div>`;
+}
+
+function renderBest(){
+  const el = document.getElementById('best'); if (!el) return;
+  const tab = BEST.tab;
+  const zones = BEST.zones.filter(L => L.forecast).map(L => ({L, score: sledScore(L, tab)}))
+    .sort((a, b) => b.score - a.score);
+  const maxSnow = Math.max(20, ...zones.map(z => (z.L.forecast.past72 || 0) + (z.L.forecast.next7 || 0)));
+  const maxPack = Math.max(50, ...zones.map(z => ((z.L.pillows || [])[0] || {}).depth || 0));
+  const tabs = [['now','Right now'],['3d','Next 3 days'],['7d','Next 7 days']]
+    .map(([k, t]) => `<button class="${k === tab ? 'on' : ''}" data-tab="${k}">${t}</button>`).join('');
+  el.innerHTML = `<div class="bhead"><h3>Best place to sled</h3><div class="btabs">${tabs}</div></div>
+    ${zones.map((z, i) => { const f = z.L.forecast; const n3 = f.next3 || 0; const d47 = Math.max(0, (f.next7 || 0) - n3);
+      const pk = (z.L.pillows || [])[0]; const open = BEST.open === z.L.id;
+      return `<div class="brow ${open ? 'open' : ''}" data-zone="${esc(z.L.id)}" role="button" tabindex="0" aria-expanded="${open}">
+        <span class="rk">${i + 1}</span>
+        <span class="bn">${esc(z.L.name.split(' /')[0])}<small>${pk ? pk.depth + ' cm base' : 'no base data'}</small></span>
+        <span class="bb">
+          <span class="pk" style="width:${pk ? pk.depth / maxPack * 100 : 0}%"></span>
+          <span class="sn"><i class="p72" style="width:${(f.past72||0) / maxSnow * 100}%"></i><i class="n3" style="width:${n3 / maxSnow * 100}%"></i><i class="n7" style="width:${d47 / maxSnow * 100}%"></i></span>
+        </span>
+        <span class="sc" style="background:${scoreColor(z.score)}">${z.score}</span>
+        <span class="chev">${open ? '▴' : '▾'}</span>
+      </div>${open ? drill(z.L) : ''}`; }).join('')}
+    <div class="bleg"><span><b class="lp"></b>Snowpack (thin line)</span><span><b class="l72"></b>Last 72h</span><span><b class="l3"></b>Next 3 days</span><span><b class="l7"></b>Days 4–7</span></div>
+    <div class="bfoot">Sled Score weighs fresh snow, the forecast, snowpack and avalanche danger, minus warm or windy days. Tap a zone for its riding areas.</div>`;
+  el.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { BEST.tab = b.dataset.tab; renderBest(); });
+  el.querySelectorAll('.brow').forEach(r => { const go = () => { BEST.open = BEST.open === r.dataset.zone ? null : r.dataset.zone; renderBest(); };
+    r.onclick = go; r.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }; });
+}
+
 async function main(){
   const app = document.getElementById('app');
   let data;
@@ -216,14 +349,16 @@ async function main(){
     app.innerHTML = '<div class="loading err">Could not load snow data. Try again in a minute.</div>';
     return;
   }
+  try { const g = await fetch('grooming.json?t=' + Date.now()); if (g.ok) BEST.grooming = (await g.json()).areas || {}; } catch (e) {}
   const up = new Date(data.updated);
   document.getElementById('upd').innerHTML = 'Updated<br>' + up.toLocaleString('en-CA',{weekday:'short',hour:'numeric',minute:'2-digit'});
   const by = k => data.locations.filter(L => L.kind === k);
   const big = data.bigDayCm || 10;
+  BEST.zones = by('sled');
   app.innerHTML = `
+    <section id="best" class="best"></section>
     <section id="sled"><h2>Mountain sledding</h2>
       <p class="sub">Snowfall is modelled at riding elevation. Gold bars are forecast cm per day, red bars are big days (${big} cm+).</p>
-      ${board(by('sled'))}
       <div class="grid" style="margin-top:14px">${by('sled').map(L => sledCard(L, big)).join('')}</div>
     </section>
     ${by('ussled').length ? `<section id="us"><h2>US sledding</h2>
@@ -239,7 +374,13 @@ async function main(){
     </section>
     <p class="note">Forecast: Open-Meteo. Avalanche: Avalanche Canada. Snowpack: BC River Forecast Centre. Cams: VARDA, Sled Revelstoke, Sled Sicamous.
       Model numbers are estimates. Always check the avalanche forecast before riding.
-      ${(data.errors || []).length ? `<br><span class="err">Some sources didn't respond on the last update (${data.errors.length}).</span>` : ''}</p>`;
+      ${(data.errors || []).length ? `<br><span class="err">Some sources didn't respond on the last update (${data.errors.length}).</span>` : ''}</p>
+    <footer class="credit">
+      <div class="cby">Provided by</div>
+      <img src="eric-clark-realtor.jpg" alt="Eric Clark, REALTOR®, MaxWell Progressive" width="216" height="76">
+      <div class="cline">Edmonton &amp; Area · <a href="tel:+17809373410">780.937.3410</a></div>
+    </footer>`;
+  renderBest();
 }
 main();
 </script>
