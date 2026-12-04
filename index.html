@@ -137,10 +137,14 @@ h2::before{content:"";width:6px;height:22px;background:var(--red);display:inline
 .dnote,.rep{font-size:11px;color:var(--muted);margin-top:6px}
 .jump{display:inline-block;margin-top:8px;font-size:12px}
 @media (max-width:560px){ .brow{grid-template-columns:18px 86px 1fr 58px 10px;gap:6px} .drill{margin-left:0} .dt th:nth-child(2),.dt td:nth-child(2){display:none} }
-.credit{margin:20px 0 0;padding:14px 0 6px;border-top:1px solid var(--line);text-align:center;font-size:12px;color:var(--muted)}
-.credit img{display:block;margin:4px auto 4px;height:76px;width:auto;border-radius:6px}
+.credit{margin:24px 0 0;padding:16px;display:flex;align-items:center;justify-content:center;gap:20px;flex-wrap:wrap;background:#000;border:1px solid var(--line);border-radius:12px;font-size:13px;color:var(--muted)}
+.credit img{display:block;height:76px;width:auto}
+.credit .ctext{text-align:left;line-height:1.5}
 .credit .cby{text-transform:uppercase;letter-spacing:.08em;font-size:10px}
-.credit a{color:var(--text);text-decoration:none}
+.credit .cname{color:var(--text);font-weight:600}
+.credit .ccontact{display:flex;gap:14px;flex-wrap:wrap;margin-top:2px}
+@media (max-width:560px){ .credit{flex-direction:column;gap:10px} .credit .ctext{text-align:center} .credit .ccontact{justify-content:center} }
+.credit a{color:var(--gold);text-decoration:none;font-weight:600}
 .note{color:var(--muted);font-size:12px;margin-top:24px;border-top:1px solid var(--line);padding-top:12px}
 .err{color:#ffb3b3}
 .loading{padding:60px 0;text-align:center;color:var(--muted)}
@@ -292,6 +296,9 @@ function groomCell(zoneId, area, report){
     const when = g.date ? ' ' + fmtDay(g.date) : '';
     return `<span class="${ok ? 'gok' : 'gwarn'}" title="${esc(g.note || '')}">${esc(g.status)}${when}</span>`;
   }
+  const auto = report && report.areas ? Object.entries(report.areas).find(([k]) => k.toLowerCase().includes(area.name.toLowerCase().split(' ')[0])) : null;
+  if (auto && auto[1].last) return `<a class="gok" href="${esc(report.url)}" target="_blank" rel="noopener">Groomed ${esc(auto[1].last)}</a>`;
+  if (auto && auto[1].info) return `<a class="gnone" href="${esc(report.url)}" target="_blank" rel="noopener">${esc(auto[1].info.slice(0, 24))}</a>`;
   return report ? `<a href="${esc(report.url)}" target="_blank" rel="noopener">Club report</a>` : `<span class="gnone">Check club</span>`;
 }
 
@@ -385,9 +392,13 @@ async function main(){
       Model numbers are estimates. Always check the avalanche forecast before riding.
       ${(data.errors || []).length ? `<br><span class="err">Some sources didn't respond on the last update (${data.errors.length}).</span>` : ''}</p>
     <footer class="credit">
-      <div class="cby">Provided by</div>
       <img src="eric-clark-realtor.jpg" alt="Eric Clark, REALTOR®, MaxWell Progressive" width="216" height="76">
-      <div class="cline">Edmonton &amp; Area · <a href="tel:+17809373410">780.937.3410</a></div>
+      <div class="ctext">
+        <div class="cby">Snow report provided by</div>
+        <div class="cname">Eric Clark, REALTOR® · MaxWell Progressive</div>
+        <div class="cline">Serving Edmonton &amp; Area</div>
+        <div class="ccontact"><a href="tel:+17809373410">780.937.3410</a><a href="mailto:info@ericclark.ca">info@ericclark.ca</a></div>
+      </div>
     </footer>`;
   renderBest();
 }

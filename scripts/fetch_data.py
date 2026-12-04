@@ -27,7 +27,7 @@ LOCATIONS = [
      "cams": [{"name": "Clemina Creek Cabin", "type": "varda", "slug": "clemina-creek"},
               {"name": "Allan Creek Cabin", "type": "varda", "slug": "allan-creek"},
               {"name": "Westridge (Valemount)", "type": "fixed", "url": "https://www.cclnetworks.ca/mms-westridge-cam.jpg"}],
-     "links": [["VARDA trail & cams", "https://ridevalemount.com/webcam/"]]},
+     "links": [["VARDA (club)", "https://ridevalemount.com/"], ["Cams", "https://ridevalemount.com/webcam/"]]},
     {"id": "blueriver", "name": "Blue River", "kind": "sled", "lat": 52.10, "lon": -119.25, "elev": 1800,
      "pillows": ["Mount Cook"],
      "cams": [],
@@ -35,24 +35,24 @@ LOCATIONS = [
     {"id": "mcbride", "name": "McBride", "kind": "sled", "lat": 53.27, "lon": -120.05, "elev": 1800,
      "pillows": ["McBride"],
      "cams": [],
-     "links": [["Robson Valley Sled Club", "https://www.mcbridesnowmobile.com/"]]},
+     "links": [["Sled McBride (club)", "https://sledmcbride.ca/"]]},
     {"id": "golden", "name": "Golden", "kind": "sled", "lat": 51.30, "lon": -117.20, "elev": 1900,
      "pillows": ["Rogers Pass"],
      "cams": [{"name": "Mt Abbott (Rogers Pass)", "type": "fixed", "url": "https://www.pc.gc.ca/images/remotecamera/sarnif/Abbott/landscape.jpg"},
               {"name": "Rogers Pass highway", "type": "fixed", "url": "https://www.drivebc.ca/images/101.jpg"}],
-     "links": [["Golden Snowmobile Club", "https://goldensnowmobileclub.com/"]]},
+     "links": [["Sled Golden (club)", "https://sledgolden.com/"]]},
     {"id": "revelstoke", "name": "Revelstoke", "kind": "sled", "lat": 51.08, "lon": -118.10, "elev": 1700,
      "pillows": ["Rogers Pass", "Revelstoke"],
      "cams": [{"name": "Boulder Cabin", "type": "fixed", "url": "https://sledrevelstoke.com/cameras/revycam/CurrentImage.jpg"},
               {"name": "Frisby", "type": "fixed", "url": "https://sledrevelstoke.com/cameras/gcfrisbycam/CurrentImage.jpg"},
               {"name": "Yeti Cam", "type": "fixed", "url": "https://sledrevelstoke.com/cameras/yeticam/CurrentImage.jpg"},
               {"name": "Mt Fidelity snow stake", "type": "fixed", "url": "https://www.pc.gc.ca/images/remotecamera/sarnif/fidelity/snowstake.jpg"}],
-     "links": [["Sled Revelstoke snowcams", "https://sledrevelstoke.com/snowcams/"]]},
+     "links": [["Sled Revelstoke (club)", "https://sledrevelstoke.com/"], ["Snowcams", "https://sledrevelstoke.com/snowcams/"]]},
     {"id": "sicamous", "name": "Sicamous", "kind": "sled", "lat": 50.92, "lon": -118.85, "elev": 1700,
      "pillows": ["Enderby"],
      "cams": [{"name": "Queest Cabin", "type": "wp_page", "url": "https://sledsicamous.com/queest-web-cam/"},
               {"name": "Owlhead Cabin", "type": "wp_page", "url": "https://sledsicamous.com/owlhead-cam/"}],
-     "links": [["Sled Sicamous cameras", "https://sledsicamous.com/cameras/"]]},
+     "links": [["Sled Sicamous (club)", "https://sledsicamous.com/"], ["Cameras", "https://sledsicamous.com/cameras/"]]},
     {"id": "whistler-sled", "name": "Whistler / Pemberton", "kind": "sled", "lat": 50.10, "lon": -123.15, "elev": 1600,
      "pillows": ["Callaghan"],
      "cams": [],
@@ -98,39 +98,42 @@ LOCATIONS = [
 # the cabin / main bowl); only Allan Creek and Clemina come from published GPS.
 # "approx": True marks spots placed from descriptions, not a published point.
 AREAS = {
+    # VARDA (ridevalemount.com). Allan Creek & Clemina from published cabin GPS.
     "valemount": [
         {"name": "Clemina Creek", "lat": 52.538, "lon": -118.947, "elev": 2000},
         {"name": "Allan Creek", "lat": 52.577, "lon": -119.161, "elev": 2000},
         {"name": "Keyhole", "lat": 52.56, "lon": -118.99, "elev": 2000, "approx": True},
         {"name": "Chappell Creek", "lat": 52.36, "lon": -119.17, "elev": 2100, "approx": True},
-        {"name": "Westridge", "lat": 52.84, "lon": -119.33, "elev": 1600, "approx": True},
+        {"name": "Westridge", "lat": 52.84, "lon": -119.33, "elev": 1200, "approx": True},
         {"name": "Oasis", "lat": 52.95, "lon": -119.20, "elev": 1900, "approx": True},
     ],
+    # McBride Big Country Snowmobile Assoc. (sledmcbride.ca), cabin GPS from club pages.
     "mcbride": [
-        {"name": "Bell Mountain", "lat": 53.33, "lon": -120.33, "elev": 1800, "approx": True},
-        {"name": "Lucille Mountain", "lat": 53.25, "lon": -120.42, "elev": 1800, "approx": True},
-        {"name": "Renshaw", "lat": 53.42, "lon": -120.02, "elev": 1900, "approx": True},
-        {"name": "Tommy Creek", "lat": 53.22, "lon": -120.12, "elev": 1800, "approx": True},
+        {"name": "Renshaw", "lat": 53.4717, "lon": -119.9706, "elev": 2000},
+        {"name": "Lucille Mountain", "lat": 53.2553, "lon": -120.2531, "elev": 1900},
+        {"name": "Bell Mountain", "lat": 53.289, "lon": -120.336, "elev": 1800, "approx": True},
+        {"name": "Tommy Creek", "lat": 53.3917, "lon": -119.8417, "elev": 1900},
     ],
+    # Sled Golden (sledgolden.com)
     "golden": [
-        {"name": "Quartz Creek", "lat": 51.33, "lon": -117.38, "elev": 2000, "approx": True},
-        {"name": "Gorman Lake", "lat": 51.33, "lon": -117.10, "elev": 1900, "approx": True},
+        {"name": "Quartz Creek", "lat": 51.33, "lon": -117.38, "elev": 2100, "approx": True},
+        {"name": "East Quartz", "lat": 51.36, "lon": -117.30, "elev": 2100, "approx": True},
+        {"name": "Gorman Lake", "lat": 51.33, "lon": -117.10, "elev": 2100, "approx": True},
         {"name": "Silent Pass", "lat": 50.98, "lon": -116.75, "elev": 2100, "approx": True},
+        {"name": "Old Man", "lat": 51.20, "lon": -117.05, "elev": 2000, "approx": True},
+        {"name": "Westbench Trail", "lat": 51.32, "lon": -117.15, "elev": 1300, "approx": True},
     ],
+    # Revelstoke Snowmobile Club (sledrevelstoke.com) manages Boulder and Frisby.
     "revelstoke": [
         {"name": "Boulder", "lat": 51.03, "lon": -118.05, "elev": 1900, "approx": True},
-        {"name": "Frisby Ridge", "lat": 51.12, "lon": -118.27, "elev": 1900, "approx": True},
-        {"name": "Keystone / Standard", "lat": 51.33, "lon": -118.35, "elev": 2100, "approx": True},
-        {"name": "Sale Mountain", "lat": 51.18, "lon": -118.38, "elev": 2000, "approx": True},
-        {"name": "Hall Mountain", "lat": 50.70, "lon": -117.95, "elev": 1800, "approx": True},
-        {"name": "Akolkolex", "lat": 50.86, "lon": -118.05, "elev": 1800, "approx": True},
+        {"name": "Frisby", "lat": 51.12, "lon": -118.27, "elev": 1900, "approx": True},
     ],
+    # Eagle Valley Snowmobile Club (sledsicamous.com)
     "sicamous": [
-        {"name": "Owlhead", "lat": 50.90, "lon": -118.68, "elev": 1900, "approx": True},
         {"name": "Queest", "lat": 51.02, "lon": -118.80, "elev": 1900, "approx": True},
-        {"name": "Blue Lake", "lat": 50.88, "lon": -118.74, "elev": 1800, "approx": True},
         {"name": "Eagle Pass", "lat": 50.97, "lon": -118.55, "elev": 2000, "approx": True},
-        {"name": "Hunters Range", "lat": 50.62, "lon": -118.85, "elev": 1900, "approx": True},
+        {"name": "Blue Lake", "lat": 50.88, "lon": -118.74, "elev": 1800, "approx": True},
+        {"name": "Owlhead", "lat": 50.90, "lon": -118.68, "elev": 1900, "approx": True},
     ],
     "whistler-sled": [
         {"name": "Brandywine", "lat": 50.06, "lon": -123.15, "elev": 1700, "approx": True},
@@ -143,7 +146,10 @@ AREAS = {
 # Club grooming pages: we show their last-updated date and a short snippet.
 GROOMING_PAGES = {
     "valemount": "https://ridevalemount.com/snowmobiling/grooming-updates/",
+    "mcbride": "https://sledmcbride.ca/snow-trail-grooming/",
+    "golden": "https://sledgolden.com/conditions-reports/",
     "revelstoke": "https://sledrevelstoke.com/grooming-reports/",
+    "sicamous": "https://sledsicamous.com/grooming-report/",
 }
 
 BIG_DAY_CM = 10  # a forecast day at or above this is a "big dump"
@@ -228,7 +234,15 @@ def fetch_grooming_page(url):
     m2 = re.search(r"(?is)<(?:main|article)[^>]*>(.*?)</(?:main|article)>", body)
     text = re.sub(r"<[^>]+>", " ", m2.group(1) if m2 else body)
     text = re.sub(r"\s+", " ", text).strip()
-    return {"url": url, "updated": updated, "snippet": text[:400]}
+    out = {"url": url, "updated": updated, "snippet": text[:400], "areas": {}}
+    # Structured tables (e.g. Sled Sicamous): Riding Area | Last groomed | ...
+    for row in re.findall(r"(?is)<tr[^>]*>(.*?)</tr>", html):
+        cells = [re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", c)).strip()
+                 for c in re.findall(r"(?is)<t[dh][^>]*>(.*?)</t[dh]>", row)]
+        if len(cells) >= 2 and cells[0] and not re.match(r"(?i)riding area|area$", cells[0]):
+            info = " ".join(c for c in cells[4:5] if c)
+            out["areas"][cells[0]] = {"last": cells[1], "info": info[:120]}
+    return out
 
 
 # ---------------------------------------------------------------- avalanche
