@@ -31,7 +31,7 @@ LOCATIONS = [
     {"id": "blueriver", "name": "Blue River", "kind": "sled", "lat": 52.10, "lon": -119.25, "elev": 1800,
      "pillows": ["Mount Cook"],
      "cams": [],
-     "links": [["VARDA trail & cams", "https://ridevalemount.com/webcam/"]]},
+     "links": [["Sled Blue River (club)", "https://sledblueriver.com/"], ["Grooming", "https://sledblueriver.com/grooming-snow-conditions/"]]},
     {"id": "mcbride", "name": "McBride", "kind": "sled", "lat": 53.27, "lon": -120.05, "elev": 1800,
      "pillows": ["McBride"],
      "cams": [],
@@ -105,7 +105,20 @@ AREAS = {
         {"name": "Keyhole", "lat": 52.56, "lon": -118.99, "elev": 2000, "approx": True},
         {"name": "Chappell Creek", "lat": 52.36, "lon": -119.17, "elev": 2100, "approx": True},
         {"name": "Westridge", "lat": 52.84, "lon": -119.33, "elev": 1200, "approx": True},
-        {"name": "Oasis", "lat": 52.95, "lon": -119.20, "elev": 1900, "approx": True},
+    ],
+    # Blue River (sledblueriver.com). No GPS published; placed from staging
+    # descriptions (Red Sands ~2 km N, Finn Creek ~22 km S of town).
+    "blueriver": [
+        {"name": "White River", "lat": 52.12, "lon": -119.35, "elev": 1830, "approx": True},
+        {"name": "Coulees", "lat": 52.05, "lon": -119.45, "elev": 1900, "approx": True},
+        {"name": "Red Sands", "lat": 52.15, "lon": -119.20, "elev": 1900, "approx": True},
+        {"name": "Finger Bowls", "lat": 52.17, "lon": -119.17, "elev": 2100, "approx": True},
+        {"name": "Paradise", "lat": 52.20, "lon": -119.20, "elev": 2100, "approx": True},
+        {"name": "Holy Grail", "lat": 52.22, "lon": -119.10, "elev": 2200, "approx": True},
+        {"name": "Salmon Lakes", "lat": 51.92, "lon": -119.15, "elev": 2100, "approx": True},
+        {"name": "Foam Creek", "lat": 51.90, "lon": -119.30, "elev": 1900, "approx": True},
+        {"name": "Groundhog East", "lat": 51.88, "lon": -119.20, "elev": 2000, "approx": True},
+        {"name": "Groundhog West", "lat": 51.88, "lon": -119.38, "elev": 1900, "approx": True},
     ],
     # McBride Big Country Snowmobile Assoc. (sledmcbride.ca), cabin GPS from club pages.
     "mcbride": [
