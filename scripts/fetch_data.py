@@ -305,6 +305,57 @@ def nearest_hwy_cams(lat, lon, n=2, max_km=60):
     return picked
 
 
+# ---------------------------------------------------------------- Alberta 511 cams
+_AB = None
+
+
+def load_ab_cams():
+    """511 Alberta camera list (no key). Handles v2 (Views list) and flat shapes."""
+    global _AB
+    if _AB is not None:
+        return _AB
+    d = None
+    for url in ("https://511.alberta.ca/api/v2/get/cameras?format=json",
+                "https://511.alberta.ca/api/v2/get/cameras",
+                "https://511.alberta.ca/api/getcameras?format=json"):
+        try:
+            d = get_json(url)
+            log("ab511 ok:", url, type(d).__name__, len(d) if hasattr(d, "__len__") else "")
+            break
+        except Exception as e:  # noqa: BLE001
+            log("ab511 failed:", url, e)
+    out = []
+    for c in d or []:
+        try:
+            lat, lon = float(c.get("Latitude")), float(c.get("Longitude"))
+        except (TypeError, ValueError):
+            continue
+        views = c.get("Views") or [{"Url": c.get("Url"), "Description": c.get("Name")}]
+        for v in views:
+            u = v.get("Url") or ""
+            if u.startswith("http") and (v.get("Status") in (None, "Enabled")):
+                nm = c.get("Location") or c.get("Name") or c.get("Roadway") or "Highway cam"
+                out.append({"name": f"{c.get('Roadway') or ''} {nm}".strip(), "lat": lat, "lon": lon, "img": u})
+                break
+    if d:
+        log("ab511 sample:", json.dumps((d or [None])[0])[:300])
+    _AB = out
+    return out
+
+
+def nearest_ab_cams(lat, lon, n=2, max_km=40):
+    import math
+    def km(a, b, c, e):
+        p = math.pi / 180
+        return 6371 * math.hypot((e - b) * p * math.cos((a + c) / 2 * p), (c - a) * p)
+    res = []
+    for c in sorted(load_ab_cams(), key=lambda c: km(lat, lon, c["lat"], c["lon"])):
+        if km(lat, lon, c["lat"], c["lon"]) > max_km or len(res) >= n:
+            break
+        res.append({"name": f"Hwy: {c['name']}"[:48], "img": c["img"], "time": None, "hwy": True})
+    return res
+
+
 # ---------------------------------------------------------------- grooming
 def fetch_grooming_page(url):
     html = get(url).decode("utf-8", "replace")
@@ -530,6 +581,12 @@ def main():
         item["elev"] = loc.get("elev")
         item["links"] = loc.get("links", [])
         item["forecast"] = fc.get(loc["id"])
+        if loc["kind"] == "prairie":
+            try:
+                item["cams"] = nearest_ab_cams(loc["lat"], loc["lon"])
+                log(f"  ab cams {loc['id']}: {[c['name'] for c in item['cams']]}")
+            except Exception as e:  # noqa: BLE001
+                errors.append(f"ab cams {loc['id']}: {e}")
         if loc["kind"] == "ski":
             item["cams"] = [c for c in (resolve_cam(c) for c in loc.get("cams", [])) if c]
         if loc["kind"] in ("sled", "ussled"):
