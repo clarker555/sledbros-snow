@@ -23,6 +23,7 @@ TZ = "America/Edmonton"
 LOCATIONS = [
     # --- Mountain sledding (main focus) ---
     {"id": "valemount", "name": "Valemount", "kind": "sled", "lat": 52.62, "lon": -119.10, "elev": 1800,
+     "hwy_lat": 52.83, "hwy_lon": -119.27,
      "pillows": ["Yellowhead"],
      "cams": [{"name": "Clemina Creek Cabin", "type": "varda", "slug": "clemina-creek"},
               {"name": "Allan Creek Cabin", "type": "varda", "slug": "allan-creek"},
@@ -33,6 +34,7 @@ LOCATIONS = [
      "cams": [],
      "links": [["Sled Blue River (club)", "https://sledblueriver.com/"], ["Grooming", "https://sledblueriver.com/grooming-snow-conditions/"]]},
     {"id": "mcbride", "name": "McBride", "kind": "sled", "lat": 53.27, "lon": -120.05, "elev": 1800,
+     "hwy_lat": 53.30, "hwy_lon": -120.17,
      "pillows": ["McBride"],
      "cams": [],
      "links": [["Sled McBride (club)", "https://sledmcbride.ca/"]]},
@@ -295,7 +297,7 @@ def nearest_hwy_cams(lat, lon, n=2, max_km=60):
         d = km(lat, lon, c["lat"], c["lon"])
         if d > max_km or len(picked) >= n:
             break
-        base = c["name"].split(" - ")[0]
+        base = c["name"].split(" - ")[0].split()[0].lower()
         if base in seen:
             continue
         seen.add(base)
