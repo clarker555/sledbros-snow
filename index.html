@@ -104,7 +104,7 @@ h2::before{content:"";width:6px;height:22px;background:var(--red);display:inline
 .btabs{display:flex;gap:6px}
 .btabs button{font:600 12px Inter;color:var(--text);background:none;border:1px solid var(--line);border-radius:999px;padding:6px 11px;cursor:pointer}
 .btabs button.on{background:var(--red);border-color:var(--red)}
-.brow{display:grid;grid-template-columns:20px 96px 1fr 44px 14px;gap:8px;align-items:center;padding:8px 4px;border-radius:8px;cursor:pointer}
+.brow{display:grid;grid-template-columns:20px 104px 1fr 62px 14px;gap:8px;align-items:center;padding:8px 4px;border-radius:8px;cursor:pointer}
 .brow:hover,.brow.open{background:var(--panel2)}
 .brow .rk{font:700 16px Oswald;color:var(--muted)}
 .brow .bn{font-weight:600;line-height:1.15}
@@ -114,7 +114,11 @@ h2::before{content:"";width:6px;height:22px;background:var(--red);display:inline
 .brow .sn{display:flex;height:16px;background:#232323;border-radius:4px;overflow:hidden}
 .brow .sn i{display:block;height:100%}
 .p72{background:#9c9c9c}.n3{background:var(--red)}.n7{background:var(--gold)}
-.brow .sc{font:700 17px Oswald;text-align:center;border-radius:6px;padding:2px 0;color:#fff}
+.brow .sc{font:700 18px Oswald;text-align:right;color:var(--gold);white-space:nowrap}
+.brow .sc small{font-size:11px;color:var(--muted);margin-left:2px}
+.brow .sc.nob{color:var(--muted)}
+.dp{background:#8f8f8f}
+.bleg .ldp{background:#8f8f8f}
 .brow .chev{color:var(--muted);font-size:12px}
 .bleg{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-top:10px}
 .bleg b{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
@@ -132,7 +136,7 @@ h2::before{content:"";width:6px;height:22px;background:var(--red);display:inline
 .gok{color:var(--low)}.gwarn{color:var(--con)}.gnone{color:var(--muted)}
 .dnote,.rep{font-size:11px;color:var(--muted);margin-top:6px}
 .jump{display:inline-block;margin-top:8px;font-size:12px}
-@media (max-width:560px){ .brow{grid-template-columns:18px 78px 1fr 40px 10px;gap:6px} .drill{margin-left:0} .dt th:nth-child(2),.dt td:nth-child(2){display:none} }
+@media (max-width:560px){ .brow{grid-template-columns:18px 86px 1fr 58px 10px;gap:6px} .drill{margin-left:0} .dt th:nth-child(2),.dt td:nth-child(2){display:none} }
 .credit{margin:20px 0 0;padding:14px 0 6px;border-top:1px solid var(--line);text-align:center;font-size:12px;color:var(--muted)}
 .credit img{display:block;margin:4px auto 4px;height:76px;width:auto;border-radius:6px}
 .credit .cby{text-transform:uppercase;letter-spacing:.08em;font-size:10px}
@@ -149,7 +153,7 @@ h2::before{content:"";width:6px;height:22px;background:var(--red);display:inline
     <div class="upd" id="upd">Loading…</div>
   </div>
   <nav>
-    <a href="#best">Best place</a><a href="#sled">Sled zones</a><a href="#us">US sledding</a><a href="#ski">Ski hills</a><a href="#prairie">Alberta prairie</a>
+    <a href="#best">Snow depth</a><a href="#sled">Sled zones</a><a href="#us">US sledding</a><a href="#ski">Ski hills</a><a href="#prairie">Alberta prairie</a>
   </nav>
 </header>
 <main class="wrap" id="app"><div class="loading">Checking the snow…</div></main>
@@ -310,30 +314,35 @@ function drill(L){
     <a class="jump" href="#${esc(L.id)}">Full ${esc(L.name)} card ↓</a></div>`;
 }
 
+function projected(L, tab){
+  const f = L.forecast || {}; const pk = (L.pillows || [])[0];
+  const add = tab === 'now' ? 0 : tab === '3d' ? (f.next3 || 0) : (f.next7 || 0);
+  return {base: pk ? pk.depth : null, add: Math.round(add), total: pk ? Math.round(pk.depth + add) : null};
+}
+
 function renderBest(){
   const el = document.getElementById('best'); if (!el) return;
   const tab = BEST.tab;
-  const zones = BEST.zones.filter(L => L.forecast).map(L => ({L, score: sledScore(L, tab)}))
-    .sort((a, b) => b.score - a.score);
-  const maxSnow = Math.max(20, ...zones.map(z => (z.L.forecast.past72 || 0) + (z.L.forecast.next7 || 0)));
-  const maxPack = Math.max(50, ...zones.map(z => ((z.L.pillows || [])[0] || {}).depth || 0));
-  const tabs = [['now','Right now'],['3d','Next 3 days'],['7d','Next 7 days']]
+  const zones = BEST.zones.filter(L => L.forecast).map(L => ({L, p: projected(L, tab)}))
+    .sort((a, b) => (b.p.total ?? -1) - (a.p.total ?? -1) || b.p.add - a.p.add);
+  const max = Math.max(50, ...zones.map(z => (z.p.base || 0) + (z.L.forecast.next7 || 0)));
+  const tabs = [['now','Right now'],['3d','In 3 days'],['7d','In 7 days']]
     .map(([k, t]) => `<button class="${k === tab ? 'on' : ''}" data-tab="${k}">${t}</button>`).join('');
-  el.innerHTML = `<div class="bhead"><h3>Best place to sled</h3><div class="btabs">${tabs}</div></div>
-    ${zones.map((z, i) => { const f = z.L.forecast; const n3 = f.next3 || 0; const d47 = Math.max(0, (f.next7 || 0) - n3);
-      const pk = (z.L.pillows || [])[0]; const open = BEST.open === z.L.id;
+  el.innerHTML = `<div class="bhead"><h3>Snow depth</h3><div class="btabs">${tabs}</div></div>
+    ${zones.map((z, i) => { const f = z.L.forecast; const n3 = tab === 'now' ? 0 : (f.next3 || 0);
+      const d47 = tab === '7d' ? Math.max(0, (f.next7 || 0) - (f.next3 || 0)) : 0;
+      const open = BEST.open === z.L.id; const p = z.p;
+      const badge = p.total != null ? `${p.total}<small>cm</small>` : `+${p.add}<small>cm</small>`;
+      const sub = p.base != null ? `${p.base} cm now${p.add ? ` · +${p.add} new` : ''}` : `no depth station${p.add ? ` · +${p.add} new` : ''}`;
       return `<div class="brow ${open ? 'open' : ''}" data-zone="${esc(z.L.id)}" role="button" tabindex="0" aria-expanded="${open}">
         <span class="rk">${i + 1}</span>
-        <span class="bn">${esc(z.L.name.split(' /')[0])}<small>${pk ? pk.depth + ' cm base' : 'no base data'}</small></span>
-        <span class="bb">
-          <span class="pk" style="width:${pk ? pk.depth / maxPack * 100 : 0}%"></span>
-          <span class="sn"><i class="p72" style="width:${(f.past72||0) / maxSnow * 100}%"></i><i class="n3" style="width:${n3 / maxSnow * 100}%"></i><i class="n7" style="width:${d47 / maxSnow * 100}%"></i></span>
-        </span>
-        <span class="sc" style="background:${scoreColor(z.score)}">${z.score}</span>
+        <span class="bn">${esc(z.L.name.split(' /')[0])}<small>${sub}</small></span>
+        <span class="bb"><span class="sn"><i class="dp" style="width:${(p.base || 0) / max * 100}%"></i><i class="n3" style="width:${n3 / max * 100}%"></i><i class="n7" style="width:${d47 / max * 100}%"></i></span></span>
+        <span class="sc ${p.total == null ? 'nob' : ''}">${badge}</span>
         <span class="chev">${open ? '▴' : '▾'}</span>
       </div>${open ? drill(z.L) : ''}`; }).join('')}
-    <div class="bleg"><span><b class="lp"></b>Snowpack (thin line)</span><span><b class="l72"></b>Last 72h</span><span><b class="l3"></b>Next 3 days</span><span><b class="l7"></b>Days 4–7</span></div>
-    <div class="bfoot">Sled Score weighs fresh snow, the forecast, snowpack and avalanche danger, minus warm or windy days. Tap a zone for its riding areas.</div>`;
+    <div class="bleg"><span><b class="ldp"></b>Snow depth now</span><span><b class="l3"></b>Next 3 days</span><span><b class="l7"></b>Days 4–7</span></div>
+    <div class="bfoot">Projected depth = measured snowpack + forecast snowfall. New snow settles, so real depth will run a bit lower. Tap a zone for its riding areas.</div>`;
   el.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { BEST.tab = b.dataset.tab; renderBest(); });
   el.querySelectorAll('.brow').forEach(r => { const go = () => { BEST.open = BEST.open === r.dataset.zone ? null : r.dataset.zone; renderBest(); };
     r.onclick = go; r.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }; });
