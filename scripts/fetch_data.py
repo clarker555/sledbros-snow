@@ -6,6 +6,7 @@ still renders with whatever else came back, and the failure is logged.
 Run: python scripts/fetch_data.py [output_path]
 """
 import csv
+import functools
 import os
 import io
 import json
@@ -81,11 +82,12 @@ LOCATIONS = [
     {"id": "lakelouise", "name": "Lake Louise", "kind": "ski", "lat": 51.44, "lon": -116.16, "elev": 2100,
      "links": [["Snow report", "https://www.skilouise.com/conditions/"]]},
     {"id": "revelstoke-ski", "name": "Revelstoke Mountain", "kind": "ski", "lat": 50.96, "lon": -118.16, "elev": 2000,
-     "pillows": ["Revelstoke"],
+     "resort_hs": "rmr", "pillows": ["Revelstoke"],
      "cams": [{"name": "Revelstoke: Stoke Chair", "type": "fixed", "url": "https://www.revelstokemountainresort.com/uploads/stoke/stoke.jpg"},
               {"name": "Revelstoke: Ripper", "type": "fixed", "url": "https://www.revelstokemountainresort.com/uploads/ripper/ripper.jpg"}],
      "links": [["Snow report", "https://www.revelstokemountainresort.com/mountain/conditions/snow-report/"]]},
     {"id": "kickinghorse", "name": "Kicking Horse", "kind": "ski", "lat": 51.30, "lon": -117.05, "elev": 2000,
+     "resort_hs": "khmr",
      "links": [["Snow report", "https://kickinghorseresort.com/conditions/snow-report/"]]},
     {"id": "sunpeaks", "name": "Sun Peaks", "kind": "ski", "lat": 50.88, "lon": -119.89, "elev": 1900,
      "links": [["Snow report", "https://www.sunpeaksresort.com/ski-ride/weather-conditions-cams/snow-report"]]},
@@ -655,6 +657,7 @@ def _num(x):
         return None
 
 
+@functools.lru_cache(maxsize=None)
 def fetch_rmr_hs():
     """Revelstoke Mountain Resort snow report: base depth, 24h and 7-day new snow (cm)."""
     url = "https://www.revelstokemountainresort.com/mountain/conditions/snow-report/"
@@ -674,6 +677,7 @@ def fetch_rmr_hs():
             "new7d": field(r"7 days"), "chg24": None, "chg7d": None, "url": url}
 
 
+@functools.lru_cache(maxsize=None)
 def fetch_khmr_hs():
     """Kicking Horse Dogtooth snow study plot (2060 m), hourly HS from the advanced weather data page."""
     url = "https://kickinghorseresort.com/conditions/advanced-weather-data/"
@@ -799,6 +803,11 @@ def main():
             item["cams"] = [c for c in (resolve_cam(c) for c in loc.get("cams", [])) if c]
             pk = match_pillows(pillows, loc["pillows"])[:1] if pillows and loc.get("pillows") else []
             item["pillows"] = pk or ([model_depth[loc["id"]]] if loc["id"] in model_depth else [])
+            if loc.get("resort_hs"):
+                try:
+                    item["pillows"] = [dict(RESORT_HS[loc["resort_hs"]]())]
+                except Exception as e:  # noqa: BLE001
+                    errors.append(f"resort snow {loc['id']}: {e}")
         if loc["kind"] in ("sled", "ussled"):
             us = loc["kind"] == "ussled"
             try:
@@ -817,7 +826,7 @@ def main():
                 item["pillows"] = match_pillows(pillows, loc.get("pillows", [])) if pillows else []
                 if loc.get("resort_hs"):
                     try:
-                        item["pillows"].insert(0, RESORT_HS[loc["resort_hs"]]())
+                        item["pillows"].insert(0, dict(RESORT_HS[loc["resort_hs"]]()))
                     except Exception as e:  # noqa: BLE001
                         errors.append(f"resort snow {loc['id']}: {e}")
             cams = []
