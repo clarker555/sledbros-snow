@@ -136,7 +136,7 @@ h2::before{content:"";width:6px;height:22px;background:var(--red);display:inline
 .gok{color:var(--low)}.gwarn{color:var(--con)}.gnone{color:var(--muted)}
 .dnote,.rep{font-size:11px;color:var(--muted);margin-top:6px}
 .jump{display:inline-block;margin-top:8px;font-size:12px}
-@media (max-width:560px){ .brow{grid-template-columns:18px 86px 1fr 58px 10px;gap:6px} .drill{margin-left:0} .dt th:nth-child(2),.dt td:nth-child(2){display:none} }
+@media (max-width:560px){ .brow{grid-template-columns:18px 86px 1fr 58px 10px;gap:6px} .drill{margin-left:0} .dt:not(.dts) th:nth-child(2),.dt:not(.dts) td:nth-child(2){display:none} }
 .disc{font-size:11px;color:var(--muted);font-style:italic;margin:18px 0 0;text-align:center;max-width:720px;margin-left:auto;margin-right:auto}
 .credit{margin:24px 0 0;padding:16px;display:flex;align-items:center;justify-content:center;gap:20px;flex-wrap:wrap;background:#000;border:1px solid var(--line);border-radius:12px;font-size:13px;color:var(--muted)}
 .credit img{display:block;height:76px;width:auto}
@@ -328,33 +328,57 @@ function projected(L, tab){
   return {base: pk ? pk.depth : null, add: Math.round(add), total: pk ? Math.round(pk.depth + add) : null};
 }
 
-function renderBest(){
-  const el = document.getElementById('best'); if (!el) return;
-  const tab = BEST.tab;
-  const zones = BEST.zones.filter(L => L.forecast).map(L => ({L, p: projected(L, tab)}))
+function skiDrill(L){
+  const f = L.forecast || {}; const nb = f.nextBig; const pk = (L.pillows || [])[0];
+  const sign = v => v == null ? '–' : (v > 0 ? '+' + v : '' + v);
+  const cams = (L.cams || []).length ? `<div class="cams" style="padding:10px 0 0">${L.cams.map(c => camTile(c)).join('')}</div>` : '';
+  const rep = (L.links || [])[0];
+  return `<div class="drill">
+    <table class="dt dts"><thead><tr><th>Last 72h</th><th>Next 3d</th><th>Next 7d</th><th>Next ${DEPTH.big}cm+ day</th></tr></thead><tbody>
+      <tr><td style="text-align:left">${cm(f.past72)}</td><td class="${(f.next3||0) >= 15 ? 'g' : ''}">${cm(f.next3)}</td><td class="${(f.next7||0) >= 25 ? 'g' : ''}">${cm(f.next7)}</td>
+      <td>${nb ? (nb.date === today() ? 'Today' : fmtDay(nb.date) + ' ' + new Date(nb.date + 'T12:00').getDate()) + ' · ' + cm(nb.snow) : '–'}</td></tr></tbody></table>
+    <div class="dnote">Snow in cm, modelled at ${L.elev} m.${pk ? ` Depth from ${pk.model ? 'weather model estimate (resort-reported base may differ)' : esc(pk.station) + ' snow station' + (pk.stationElev ? ' at ' + pk.stationElev + ' m' : '')}: ${sign(pk.chg24)} cm 24h, ${sign(pk.chg7d)} cm 7 days.` : ''}</div>
+    ${cams}
+    ${rep ? `<a class="jump" href="${esc(rep[1])}" target="_blank" rel="noopener">${esc(L.name)} snow report ↗</a>` : ''}</div>`;
+}
+
+const DEPTH = {big: 10};
+const CHARTS = {
+  best: {state: BEST, title: 'Snow depth', what: 'zone', drill: L => drill(L),
+    foot: 'Projected depth = measured snowpack + forecast snowfall. New snow settles, so real depth will run a bit lower. Tap a zone for its riding areas.'},
+  skibest: {state: {tab: '7d', open: null, zones: []}, title: 'Ski hill snow depth', what: 'hill', drill: L => skiDrill(L),
+    foot: 'Projected depth = snowpack (snow station where one is close, otherwise a weather-model estimate) + forecast snowfall at upper mountain. Resorts measure their own base, so check the snow report. Tap a hill for details and cams.'},
+};
+
+function renderDepth(id){
+  const el = document.getElementById(id); if (!el) return;
+  const C = CHARTS[id], S = C.state, tab = S.tab;
+  const zones = S.zones.filter(L => L.forecast).map(L => ({L, p: projected(L, tab)}))
     .sort((a, b) => (b.p.total ?? -1) - (a.p.total ?? -1) || b.p.add - a.p.add);
   const max = Math.max(50, ...zones.map(z => (z.p.base || 0) + (z.L.forecast.next7 || 0)));
   const tabs = [['now','Right now'],['3d','In 3 days'],['7d','In 7 days']]
     .map(([k, t]) => `<button class="${k === tab ? 'on' : ''}" data-tab="${k}">${t}</button>`).join('');
-  el.innerHTML = `<div class="bhead"><h3>Snow depth</h3><div class="btabs">${tabs}</div></div>
+  el.innerHTML = `<div class="bhead"><h3>${C.title}</h3><div class="btabs">${tabs}</div></div>
     ${zones.map((z, i) => { const f = z.L.forecast; const n3 = tab === 'now' ? 0 : (f.next3 || 0);
       const d47 = tab === '7d' ? Math.max(0, (f.next7 || 0) - (f.next3 || 0)) : 0;
-      const open = BEST.open === z.L.id; const p = z.p;
+      const open = S.open === z.L.id; const p = z.p; const pk = (z.L.pillows || [])[0];
       const badge = p.total != null ? `${p.total}<small>cm</small>` : `+${p.add}<small>cm</small>`;
-      const sub = p.base != null ? `${p.base} cm now${p.add ? ` · +${p.add} new` : ''}` : `no depth station${p.add ? ` · +${p.add} new` : ''}`;
+      const now = pk && pk.model ? '~' + p.base : p.base;
+      const sub = p.base != null ? `${now} cm now${p.add ? ` · +${p.add} new` : ''}` : `no depth data${p.add ? ` · +${p.add} new` : ''}`;
       return `<div class="brow ${open ? 'open' : ''}" data-zone="${esc(z.L.id)}" role="button" tabindex="0" aria-expanded="${open}">
         <span class="rk">${i + 1}</span>
         <span class="bn">${esc(z.L.name.split(' /')[0])}<small>${sub}</small></span>
         <span class="bb"><span class="sn"><i class="dp" style="width:${(p.base || 0) / max * 100}%"></i><i class="n3" style="width:${n3 / max * 100}%"></i><i class="n7" style="width:${d47 / max * 100}%"></i></span></span>
         <span class="sc ${p.total == null ? 'nob' : ''}">${badge}</span>
         <span class="chev">${open ? '▴' : '▾'}</span>
-      </div>${open ? drill(z.L) : ''}`; }).join('')}
+      </div>${open ? C.drill(z.L) : ''}`; }).join('')}
     <div class="bleg"><span><b class="ldp"></b>Snow depth now</span><span><b class="l3"></b>Next 3 days</span><span><b class="l7"></b>Days 4–7</span></div>
-    <div class="bfoot">Projected depth = measured snowpack + forecast snowfall. New snow settles, so real depth will run a bit lower. Tap a zone for its riding areas.</div>`;
-  el.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { BEST.tab = b.dataset.tab; renderBest(); });
-  el.querySelectorAll('.brow').forEach(r => { const go = () => { BEST.open = BEST.open === r.dataset.zone ? null : r.dataset.zone; renderBest(); };
+    <div class="bfoot">${C.foot}</div>`;
+  el.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { S.tab = b.dataset.tab; renderDepth(id); });
+  el.querySelectorAll('.brow').forEach(r => { const go = () => { S.open = S.open === r.dataset.zone ? null : r.dataset.zone; renderDepth(id); };
     r.onclick = go; r.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }; });
 }
+function renderBest(){ renderDepth('best'); }
 
 async function main(){
   const app = document.getElementById('app');
@@ -372,6 +396,8 @@ async function main(){
   const by = k => data.locations.filter(L => L.kind === k);
   const big = data.bigDayCm || 10;
   BEST.zones = by('sled');
+  CHARTS.skibest.state.zones = by('ski');
+  DEPTH.big = big;
   app.innerHTML = `
     <section id="best" class="best"></section>
     <section id="sled"><h2>Mountain sledding</h2>
@@ -382,9 +408,7 @@ async function main(){
       <p class="sub">Just for fun. Snowpack from NRCS SNOTEL, avalanche danger from avalanche.org.</p>
       <div class="grid">${by('ussled').map(L => sledCard(L, big)).join('')}</div></section>` : ''}
     <section id="ski"><h2>Ski hills</h2>
-      <p class="sub">Modelled at upper mountain. Tap a name for the resort's own snow report.</p>
-      ${table(by('ski'), true)}
-      ${(() => { const cs = by('ski').flatMap(L => L.cams || []); return cs.length ? `<div class="cams ski">${cs.map(c => camTile(c)).join('')}</div>` : ''; })()}
+      <div id="skibest" class="best" style="margin-top:12px"></div>
     </section>
     <section id="prairie"><h2>Alberta prairie</h2>
       ${table(by('prairie'), false)}
@@ -402,6 +426,7 @@ async function main(){
       </div>
     </footer>`;
   renderBest();
+  renderDepth('skibest');
 }
 main();
 </script>
