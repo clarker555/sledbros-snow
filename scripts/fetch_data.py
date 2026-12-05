@@ -27,6 +27,7 @@ LOCATIONS = [
     # --- Mountain sledding (main focus) ---
     {"id": "valemount", "name": "Valemount", "kind": "sled", "lat": 52.62, "lon": -119.10, "elev": 1800,
      "hwy_lat": 52.83, "hwy_lon": -119.27,
+     "avwx_probe": ["Cn Overlander", "Chappel Creek"],
      "pillow_avg": ["Azure River", "Mount Cook"], "pillows": ["Yellowhead"],
      "cams": [{"name": "Clemina Creek Cabin", "type": "varda", "slug": "clemina-creek"},
               {"name": "Allan Creek Cabin", "type": "varda", "slug": "allan-creek"},
@@ -38,7 +39,7 @@ LOCATIONS = [
      "links": [["Sled Blue River (club)", "https://sledblueriver.com/"], ["Grooming", "https://sledblueriver.com/grooming-snow-conditions/"]]},
     {"id": "mcbride", "name": "McBride", "kind": "sled", "lat": 53.27, "lon": -120.05, "elev": 1800,
      "hwy_lat": 53.30, "hwy_lon": -120.17,
-     "avwx": ["Renshaw", "Tommy Creek"], "pillows": ["McBride"],
+     "avwx": ["Renshaw", "Tommy Creek", "Cn Overlander"], "pillows": ["McBride"],
      "cams": [],
      "links": [["Sled McBride (club)", "https://sledmcbride.ca/"]]},
     {"id": "golden", "name": "Golden", "kind": "sled", "lat": 51.30, "lon": -117.20, "elev": 1900,
@@ -570,8 +571,11 @@ def _avwx_stations():
 
 
 def _avwx_hs(sid):
-    d = get_json(f"{AVWX}/stations/{sid}/measurements")
+    raw = get(f"{AVWX}/stations/{sid}/measurements")
+    d = json.loads(raw)
     rows = d if isinstance(d, list) else (d.get("measurements") or d.get("data") or [])
+    if not rows:
+        log(f"  avwx {sid} raw: {raw[:400]!r}")
     rows = [r for r in rows if isinstance(r, dict)]
     key_t = next((k for k in ("measurementDateTime", "dateTime", "datetime", "time") if rows and k in rows[0]), None)
     key_h = next((k for k in ("snowHeight", "snow_height", "snowDepth", "hs", "HS") if rows and k in rows[0]), None)
@@ -617,6 +621,13 @@ def fetch_avwx_depths(zones):
                 near.append((round(km), st))
         near.sort(key=lambda x: x[0])
         log(f"  avwx near {z['id']}: {[(km, st['id'], st['name'], st['elev']) for km, st in near[:6]]}")
+        for want in z.get("avwx_probe", []):
+            st = next((st for _, st in near if want.lower() in st["name"].lower()), None)
+            if st:
+                try:
+                    log(f"  avwx probe {z['id']} {st['name']}: {_avwx_hs(st['id'])}")
+                except Exception as e:  # noqa: BLE001
+                    log(f"  avwx probe {st['name']} failed:", e)
         for want in z.get("avwx", []):
             st = next((st for _, st in near if want.lower() in st["name"].lower()), None)
             if not st:
