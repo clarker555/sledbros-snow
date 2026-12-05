@@ -13,6 +13,7 @@ import re
 import sys
 import urllib.request
 from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 UA = {"User-Agent": "sledbros-snow-page/1.0 (+github pages)"}
 TZ = "America/Edmonton"
@@ -80,6 +81,7 @@ LOCATIONS = [
     {"id": "lakelouise", "name": "Lake Louise", "kind": "ski", "lat": 51.44, "lon": -116.16, "elev": 2100,
      "links": [["Snow report", "https://www.skilouise.com/conditions/"]]},
     {"id": "revelstoke-ski", "name": "Revelstoke Mountain", "kind": "ski", "lat": 50.96, "lon": -118.16, "elev": 2000,
+     "pillows": ["Revelstoke"],
      "cams": [{"name": "Revelstoke: Stoke Chair", "type": "fixed", "url": "https://www.revelstokemountainresort.com/uploads/stoke/stoke.jpg"},
               {"name": "Revelstoke: Ripper", "type": "fixed", "url": "https://www.revelstokemountainresort.com/uploads/ripper/ripper.jpg"}],
      "links": [["Snow report", "https://www.revelstokemountainresort.com/mountain/conditions/snow-report/"]]},
@@ -88,6 +90,7 @@ LOCATIONS = [
     {"id": "sunpeaks", "name": "Sun Peaks", "kind": "ski", "lat": 50.88, "lon": -119.89, "elev": 1900,
      "links": [["Snow report", "https://www.sunpeaksresort.com/ski-ride/weather-conditions-cams/snow-report"]]},
     {"id": "whistler-ski", "name": "Whistler Blackcomb", "kind": "ski", "lat": 50.06, "lon": -122.95, "elev": 1850,
+     "pillows": ["Callaghan"],
      "links": [["Snow report", "https://www.whistlerblackcomb.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx"]]},
 
     # --- Alberta prairie (low priority) ---
@@ -221,6 +224,36 @@ def fetch_forecasts(locs):
         for day in days:
             day["fzl"] = round(fl[day["date"]]) if day["date"] in fl else None
         out[loc["id"]] = summarize(days)
+    return out
+
+
+def fetch_model_depth(locs):
+    """Open-Meteo modelled snow depth (cm) for places with no snow-pillow station.
+    Separate call so a failure here never takes out the main forecast."""
+    lat = ",".join(str(l["lat"]) for l in locs)
+    lon = ",".join(str(l["lon"]) for l in locs)
+    url = ("https://api.open-meteo.com/v1/forecast?"
+           f"latitude={lat}&longitude={lon}&hourly=snow_depth"
+           f"&past_days=8&forecast_days=1&timezone={TZ}")
+    data = get_json(url)
+    if isinstance(data, dict):
+        data = [data]
+    now = datetime.now(ZoneInfo(TZ)).strftime("%Y-%m-%dT%H:%M")
+    out = {}
+    for loc, d in zip(locs, data):
+        h = d.get("hourly", {})
+        vals = [(t, v) for t, v in zip(h.get("time", []), h.get("snow_depth", [])) if v is not None and t <= now]
+        if not vals:
+            continue
+        t, v = vals[-1]
+        by_t = dict(vals)
+
+        def ago(hrs):
+            k = (datetime.strptime(t, "%Y-%m-%dT%H:%M") - timedelta(hours=hrs)).strftime("%Y-%m-%dT%H:%M")
+            return round((v - by_t[k]) * 100) if k in by_t else None
+
+        out[loc["id"]] = {"station": "Model estimate", "model": True, "depth": round(v * 100),
+                          "time": t, "chg24": ago(24), "chg7d": ago(168)}
     return out
 
 
@@ -585,6 +618,15 @@ def main():
         log("pillows failed:", e)
         pillows = {}
 
+    ski_locs = [l for l in LOCATIONS if l["kind"] == "ski"]
+    try:
+        model_depth = fetch_model_depth(ski_locs)
+        log(f"model depth: {[(k, v['depth']) for k, v in model_depth.items()]}")
+    except Exception as e:  # noqa: BLE001
+        errors.append(f"model snow depth: {e}")
+        log("model depth failed:", e)
+        model_depth = {}
+
     result = []
     for loc in LOCATIONS:
         item = {k: loc[k] for k in ("id", "name", "kind", "lat", "lon")}
@@ -599,6 +641,8 @@ def main():
                 errors.append(f"ab cams {loc['id']}: {e}")
         if loc["kind"] == "ski":
             item["cams"] = [c for c in (resolve_cam(c) for c in loc.get("cams", [])) if c]
+            pk = match_pillows(pillows, loc["pillows"])[:1] if pillows and loc.get("pillows") else []
+            item["pillows"] = pk or ([model_depth[loc["id"]]] if loc["id"] in model_depth else [])
         if loc["kind"] in ("sled", "ussled"):
             us = loc["kind"] == "ussled"
             try:
