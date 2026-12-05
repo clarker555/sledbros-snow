@@ -337,7 +337,7 @@ function skiDrill(L){
     <table class="dt dts"><thead><tr><th>Last 72h</th><th>Next 3d</th><th>Next 7d</th><th>Next ${DEPTH.big}cm+ day</th></tr></thead><tbody>
       <tr><td style="text-align:left">${cm(f.past72)}</td><td class="${(f.next3||0) >= 15 ? 'g' : ''}">${cm(f.next3)}</td><td class="${(f.next7||0) >= 25 ? 'g' : ''}">${cm(f.next7)}</td>
       <td>${nb ? (nb.date === today() ? 'Today' : fmtDay(nb.date) + ' ' + new Date(nb.date + 'T12:00').getDate()) + ' · ' + cm(nb.snow) : '–'}</td></tr></tbody></table>
-    <div class="dnote">Snow in cm, modelled at ${L.elev} m.${pk ? ` Depth from ${pk.model ? 'weather model estimate (resort-reported base may differ)' : esc(pk.station) + ' snow station' + (pk.stationElev ? ' at ' + pk.stationElev + ' m' : '')}: ${sign(pk.chg24)} cm 24h, ${sign(pk.chg7d)} cm 7 days.` : ''}</div>
+    <div class="dnote">Snow in cm, modelled at ${L.elev} m.${pk ? ` Depth from ${pk.model ? 'weather model estimate (resort snow report not available)' : pk.resort ? `the <a href="${esc(pk.url)}" target="_blank" rel="noopener">${esc(pk.station)}</a>${pk.where && pk.where !== 'base' ? ' (' + esc(pk.where) + ')' : ''}${pk.via ? ' via ' + esc(pk.via) : ''}` : esc(pk.station) + (/station|plot/i.test(pk.station) ? '' : ' snow station') + (pk.stationElev ? ' at ' + pk.stationElev + ' m' : '')}${pk.chg24 != null || pk.chg7d != null ? `: ${sign(pk.chg24)} cm 24h, ${sign(pk.chg7d)} cm 7 days` : ''}.` : ''}</div>
     ${cams}
     ${rep ? `<a class="jump" href="${esc(rep[1])}" target="_blank" rel="noopener">${esc(L.name)} snow report ↗</a>` : ''}</div>`;
 }
@@ -347,7 +347,7 @@ const CHARTS = {
   best: {state: BEST, title: 'Snow depth', what: 'zone', drill: L => drill(L),
     foot: 'Projected depth = measured snowpack + forecast snowfall. New snow settles, so real depth will run a bit lower. Tap a zone for its riding areas.'},
   skibest: {state: {tab: '7d', open: null, zones: []}, title: 'Ski hill snow depth', what: 'hill', drill: L => skiDrill(L),
-    foot: 'Projected depth = snowpack (snow station where one is close, otherwise a weather-model estimate) + forecast snowfall at upper mountain. Resorts measure their own base, so check the snow report. Tap a hill for details and cams.'},
+    foot: 'Projected depth = base depth from each resort\'s own snow report + forecast snowfall at upper mountain. ~ means the resort report could not be read, so it is a weather-model estimate. Tap a hill for details and cams.'},
 };
 
 function renderDepth(id){

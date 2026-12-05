@@ -13,6 +13,7 @@ import json
 import re
 import sys
 import urllib.request
+from html import unescape
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
@@ -76,11 +77,14 @@ LOCATIONS = [
 
     # --- Ski resorts ---
     {"id": "marmot", "name": "Marmot Basin", "kind": "ski", "lat": 52.80, "lon": -118.12, "elev": 2100,
+     "resort_hs": "marmot",
      "links": [["Snow report", "https://www.skimarmot.com/mountain/weather-conditions/"]]},
     {"id": "sunshine", "name": "Sunshine Village", "kind": "ski", "lat": 51.08, "lon": -115.78, "elev": 2200,
+     "resort_hs": "sunshine",
      "links": [["Snow report", "https://www.skibanff.com/conditions/"]]},
     {"id": "lakelouise", "name": "Lake Louise", "kind": "ski", "lat": 51.44, "lon": -116.16, "elev": 2100,
-     "links": [["Snow report", "https://www.skilouise.com/conditions/"]]},
+     "resort_hs": "louise",
+     "links": [["Snow report", "https://www.skilouise.com/snow-conditions/"]]},
     {"id": "revelstoke-ski", "name": "Revelstoke Mountain", "kind": "ski", "lat": 50.96, "lon": -118.16, "elev": 2000,
      "resort_hs": "rmr", "pillows": ["Revelstoke"],
      "cams": [{"name": "Revelstoke: Stoke Chair", "type": "fixed", "url": "https://www.revelstokemountainresort.com/uploads/stoke/stoke.jpg"},
@@ -90,9 +94,10 @@ LOCATIONS = [
      "resort_hs": "khmr",
      "links": [["Snow report", "https://kickinghorseresort.com/conditions/snow-report/"]]},
     {"id": "sunpeaks", "name": "Sun Peaks", "kind": "ski", "lat": 50.88, "lon": -119.89, "elev": 1900,
-     "links": [["Snow report", "https://www.sunpeaksresort.com/ski-ride/weather-conditions-cams/snow-report"]]},
+     "resort_hs": "sunpeaks",
+     "links": [["Snow report", "https://www.sunpeaksresort.com/ski-ride/weather-conditions-cams/weather-snow-report"]]},
     {"id": "whistler-ski", "name": "Whistler Blackcomb", "kind": "ski", "lat": 50.06, "lon": -122.95, "elev": 1850,
-     "pillows": ["Callaghan"],
+     "resort_hs": "whistler",
      "links": [["Snow report", "https://www.whistlerblackcomb.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx"]]},
 
     # --- Alberta prairie (low priority) ---
@@ -709,7 +714,83 @@ def fetch_khmr_hs():
             "chg24": hs - old[-1][1] if old else None, "chg7d": None, "url": url}
 
 
-RESORT_HS = {"rmr": fetch_rmr_hs, "khmr": fetch_khmr_hs}
+def _page_text(url):
+    html = get(url, timeout=40).decode("utf-8", "replace")
+    text = re.sub(r"(?is)<(script|style)[^>]*>.*?</\1>", " ", html)
+    text = unescape(re.sub(r"<[^>]+>", " ", text)).replace("\xa0", " ")
+    return html, re.sub(r"\s+", " ", text)
+
+
+def _resort(name, url, depth, where):
+    if depth is None or not (0 <= depth < 1000):
+        raise RuntimeError(f"{name}: base depth not found")
+    return {"station": f"{name} snow report", "resort": True, "where": where, "stationElev": None,
+            "depth": depth, "time": datetime.now().strftime("%Y-%m-%d %H:%M"),
+            "chg24": None, "chg7d": None, "url": url}
+
+
+def _max_cm(pattern, text):
+    vals = [_num(v) for v in re.findall(pattern, text, re.I)]
+    vals = [v for v in vals if v is not None]
+    return max(vals) if vals else None
+
+
+@functools.lru_cache(maxsize=None)
+def fetch_marmot_hs():
+    url = "https://www.skimarmot.com/mountain/weather-conditions/"
+    _, t = _page_text(url)
+    return _resort("Marmot Basin", url, _max_cm(r"Snow Base\s*(\d+)\s*cm", t), "base")
+
+
+@functools.lru_cache(maxsize=None)
+def fetch_sunshine_hs():
+    # Upper mountain "Base" and mid mountain "Settled Base"; we chart upper mountain, so take the larger.
+    url = "https://www.skibanff.com/conditions/"
+    _, t = _page_text(url)
+    return _resort("Sunshine Village", url, _max_cm(r"Base\s*(\d+)\s*cm", t), "upper mountain")
+
+
+@functools.lru_cache(maxsize=None)
+def fetch_louise_hs():
+    # Blocks read "36 cm 14.17 in Base" (upper) and "30 cm 11.81 in Base" (mid).
+    url = "https://www.skilouise.com/snow-conditions/"
+    _, t = _page_text(url)
+    return _resort("Lake Louise", url, _max_cm(r"(\d+)\s*cm\s*[\d.]+\s*in\s*Base", t), "upper mountain")
+
+
+@functools.lru_cache(maxsize=None)
+def fetch_sunpeaks_hs():
+    url = "https://www.sunpeaksresort.com/ski-ride/weather-conditions-cams/weather-snow-report"
+    _, t = _page_text(url)
+    d = _max_cm(r"Alpine\s*(\d+)\s*cm", t)
+    where = "alpine"
+    if d is None:
+        d, where = _max_cm(r"Mid Mountain\s*(\d+)\s*cm", t), "mid mountain"
+    return _resort("Sun Peaks", url, d, where)
+
+
+@functools.lru_cache(maxsize=None)
+def fetch_whistler_hs():
+    url = "https://www.whistlerblackcomb.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx"
+    try:
+        html, _ = _page_text(url)
+        m = re.search(r'"BaseDepth"\s*:\s*\{[^}]*?"Centimeters"\s*:\s*"?(\d+)', html)
+        if m:
+            return _resort("Whistler Blackcomb", url, _num(m.group(1)), "base")
+        log("whistler: BaseDepth not in resort page, trying OnTheSnow")
+    except Exception as e:  # noqa: BLE001
+        log("whistler resort page failed:", e)
+    ots = "https://www.onthesnow.com/british-columbia/whistler-blackcomb/skireport"
+    _, t = _page_text(ots)
+    m = re.search(r"(\d+)\s*(?:\"|”|″|in\b)\s*base depth", t, re.I)
+    r = _resort("Whistler Blackcomb", url, round(int(m.group(1)) * 2.54) if m else None, "base")
+    r["via"] = "OnTheSnow"
+    return r
+
+
+RESORT_HS = {"rmr": fetch_rmr_hs, "khmr": fetch_khmr_hs, "marmot": fetch_marmot_hs,
+             "sunshine": fetch_sunshine_hs, "louise": fetch_louise_hs, "sunpeaks": fetch_sunpeaks_hs,
+             "whistler": fetch_whistler_hs}
 
 
 # ---------------------------------------------------------------- webcams
@@ -806,8 +887,10 @@ def main():
             if loc.get("resort_hs"):
                 try:
                     item["pillows"] = [dict(RESORT_HS[loc["resort_hs"]]())]
+                    log(f"  resort depth {loc['id']}: {item['pillows'][0]['depth']} cm ({item['pillows'][0].get('where')})")
                 except Exception as e:  # noqa: BLE001
                     errors.append(f"resort snow {loc['id']}: {e}")
+                    log(f"  resort depth {loc['id']} failed, using {item['pillows'][0]['station'] if item['pillows'] else 'nothing'}:", e)
         if loc["kind"] in ("sled", "ussled"):
             us = loc["kind"] == "ussled"
             try:
