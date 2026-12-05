@@ -39,12 +39,12 @@ LOCATIONS = [
      "cams": [],
      "links": [["Sled McBride (club)", "https://sledmcbride.ca/"]]},
     {"id": "golden", "name": "Golden", "kind": "sled", "lat": 51.30, "lon": -117.20, "elev": 1900,
-     "pillows": ["Rogers Pass"],
+     "resort_hs": "khmr", "pillows": [],
      "cams": [{"name": "Mt Abbott (Rogers Pass)", "type": "fixed", "url": "https://www.pc.gc.ca/images/remotecamera/sarnif/Abbott/landscape.jpg"},
               {"name": "Rogers Pass highway", "type": "fixed", "url": "https://www.drivebc.ca/images/101.jpg"}],
      "links": [["Sled Golden (club)", "https://sledgolden.com/"]]},
     {"id": "revelstoke", "name": "Revelstoke", "kind": "sled", "lat": 51.08, "lon": -118.10, "elev": 1700,
-     "pillows": ["Rogers Pass", "Revelstoke"],
+     "resort_hs": "rmr", "pillows": [],
      "cams": [{"name": "Boulder Cabin", "type": "fixed", "url": "https://sledrevelstoke.com/cameras/revycam/CurrentImage.jpg"},
               {"name": "Frisby", "type": "fixed", "url": "https://sledrevelstoke.com/cameras/gcfrisbycam/CurrentImage.jpg"},
               {"name": "Yeti Cam", "type": "fixed", "url": "https://sledrevelstoke.com/cameras/yeticam/CurrentImage.jpg"},
@@ -185,8 +185,101 @@ def get_json(url):
 
 
 # ---------------------------------------------------------------- forecast
+# Forecast blend (suggested by a local guide): for the first ~3.5 days average
+# NOAA RRFS North America (13 km), Canadian GEM Regional (10 km) and NOAA GFS;
+# after RRFS and GEM Regional run out, average GFS and GEM Global.
+MODELS = ["ncep_rrfs_north_america", "gem_regional", "gem_global", "gfs_seamless"]
+MODELS_LABEL = ("RRFS 13 km + GEM Regional + GFS for the first 3.5 days, "
+                "then GFS + GEM Global (Open-Meteo)")
+HOURLY = ["snowfall", "temperature_2m", "wind_speed_10m", "weather_code", "freezing_level_height"]
+
+
+def _blend(h, var, i):
+    """Average of the available models at hour i (GEM Global only fills in when GEM Regional has no value)."""
+    def v(m):
+        a = h.get(f"{var}_{m}")
+        return a[i] if a and i < len(a) else None
+    gem = v("gem_regional")
+    if gem is None:
+        gem = v("gem_global")
+    vals = [x for x in (v("ncep_rrfs_north_america"), gem, v("gfs_seamless")) if x is not None]
+    if not vals:
+        return None
+    if var == "weather_code":  # codes are categories: take the most significant, don't average
+        return max(vals)
+    return sum(vals) / len(vals)
+
+
 def fetch_forecasts(locs):
+    """Open-Meteo multi-model blend for all locations; falls back to Open-Meteo best match."""
+    try:
+        return fetch_forecasts_blend(locs)
+    except Exception as e:  # noqa: BLE001
+        log("model blend failed, using best match:", e)
+        return fetch_forecasts_best(locs)
+
+
+def fetch_forecasts_blend(locs):
+    lat = ",".join(str(l["lat"]) for l in locs)
+    lon = ",".join(str(l["lon"]) for l in locs)
+    elev = ",".join(str(l.get("elev", "nan")) for l in locs)
+    url = ("https://api.open-meteo.com/v1/forecast?"
+           f"latitude={lat}&longitude={lon}&elevation={elev}"
+           f"&hourly={','.join(HOURLY)}&models={','.join(MODELS)}"
+           f"&past_days=3&forecast_days=10&timezone={TZ}")
+    data = get(url, timeout=90)
+    data = json.loads(data)
+    if isinstance(data, dict):
+        data = [data]
+    out = {}
+    used = set()
+    for loc, d in zip(locs, data):
+        h = d["hourly"]
+        for m in MODELS:
+            if any(x is not None for x in h.get(f"snowfall_{m}", [])):
+                used.add(m)
+        per = {}
+        for i, t in enumerate(h["time"]):
+            k = t[:10]
+            row = per.setdefault(k, {"snow": 0.0, "n": 0, "t": [], "w": [], "c": [], "f": []})
+            sn = _blend(h, "snowfall", i)
+            if sn is not None:
+                row["snow"] += sn
+                row["n"] += 1
+            for var, key in (("temperature_2m", "t"), ("wind_speed_10m", "w"),
+                             ("weather_code", "c"), ("freezing_level_height", "f")):
+                x = _blend(h, var, i)
+                if x is not None:
+                    row[key].append(x)
+        days = []
+        for k in sorted(per):
+            r = per[k]
+            if not r["n"] and not r["t"]:
+                continue
+            days.append({
+                "date": k,
+                "snow": round(r["snow"], 1),
+                "tmax": round(max(r["t"]), 1) if r["t"] else None,
+                "tmin": round(min(r["t"]), 1) if r["t"] else None,
+                "wind": round(max(r["w"])) if r["w"] else None,
+                "code": int(round(max(r["c"]))) if r["c"] else None,
+                "fzl": round(max(r["f"])) if r["f"] else None,
+            })
+        out[loc["id"]] = summarize(days)
+    log(f"forecast blend: models with data = {sorted(used)}")
+    if not used:
+        raise RuntimeError("no model returned snowfall")
+    FORECAST_INFO["models"] = MODELS_LABEL
+    FORECAST_INFO["used"] = sorted(set(FORECAST_INFO.get("used", [])) | used)
+    return out
+
+
+FORECAST_INFO = {}
+
+
+def fetch_forecasts_best(locs):
     """One Open-Meteo call for all locations. 3 past days + 10 forecast days."""
+    FORECAST_INFO.setdefault("models", "Open-Meteo best match")
     lat = ",".join(str(l["lat"]) for l in locs)
     lon = ",".join(str(l["lon"]) for l in locs)
     elev = ",".join(str(l.get("elev", "nan")) for l in locs)
@@ -519,6 +612,69 @@ def match_pillows(latest, frags):
     return hits[:2]
 
 
+# ---------------------------------------------------------------- resort snow stations
+# A guide pointed out that the Glacier NP (Rogers Pass) pillow doesn't represent
+# Revelstoke or Golden, so we use the ski resorts' own measurements there.
+def _num(x):
+    try:
+        return int(round(float(x)))
+    except (TypeError, ValueError):
+        return None
+
+
+def fetch_rmr_hs():
+    """Revelstoke Mountain Resort snow report: base depth, 24h and 7-day new snow (cm)."""
+    url = "https://www.revelstokemountainresort.com/mountain/conditions/snow-report/"
+    html = get(url).decode("utf-8", "replace")
+    text = re.sub(r"(?is)<(script|style)[^>]*>.*?</\1>", " ", html)
+    text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", text))
+
+    def field(label):
+        m = re.search(label + r"\s*(\d+(?:\.\d+)?)\s*cm", text, re.I)
+        return _num(m.group(1)) if m else None
+
+    depth = field(r"Base Depth")
+    if depth is None:
+        raise RuntimeError("base depth not found")
+    return {"station": "Revelstoke Mountain Resort", "stationElev": None, "depth": depth,
+            "time": datetime.now().strftime("%Y-%m-%d %H:%M"), "new24": field(r"24 hours"),
+            "new7d": field(r"7 days"), "chg24": None, "chg7d": None, "url": url}
+
+
+def fetch_khmr_hs():
+    """Kicking Horse Dogtooth snow study plot (2060 m), hourly HS from the advanced weather data page."""
+    url = "https://kickinghorseresort.com/conditions/advanced-weather-data/"
+    html = get(url).decode("utf-8", "replace")
+    text = re.sub(r"<[^>]+>", " ", html).replace("&nbsp;", " ")
+    rows = []
+    for line in text.splitlines():
+        p = line.split()
+        # month day hhmm temp RH HN24 HST HS ... (Dogtooth rows have 15+ columns; White Wall rows have 8-9)
+        if len(p) >= 12 and all(re.fullmatch(r"-?\d+", x) for x in p[:8]):
+            mon, day, hhmm, hs = int(p[0]), int(p[1]), int(p[2]), int(p[7])
+            if 1 <= mon <= 12 and 1 <= day <= 31 and 0 <= hs < 1000:
+                rows.append(((mon, day, hhmm), hs, _num(p[5])))
+    if not rows:
+        raise RuntimeError("no Dogtooth rows found")
+    now = datetime.now()
+
+    def when(k):
+        mon, day, hhmm = k
+        yr = now.year - (1 if mon > now.month else 0)  # Dec rows read in January
+        return datetime(yr, mon, day) + timedelta(hours=hhmm // 100, minutes=hhmm % 100)
+
+    rows = sorted(rows, key=lambda r: when(r[0]))
+    (k, hs, hn24) = rows[-1]
+    t = when(k)
+    old = [r for r in rows if when(r[0]) <= t - timedelta(hours=24)]
+    return {"station": "Kicking Horse (Dogtooth plot)", "stationElev": 2060, "depth": hs,
+            "time": t.strftime("%Y-%m-%d %H:%M"), "new24": hn24,
+            "chg24": hs - old[-1][1] if old else None, "chg7d": None, "url": url}
+
+
+RESORT_HS = {"rmr": fetch_rmr_hs, "khmr": fetch_khmr_hs}
+
+
 # ---------------------------------------------------------------- webcams
 def resolve_cam(cam):
     t = cam["type"]
@@ -615,6 +771,11 @@ def main():
                     item["pillows"] = []
             else:
                 item["pillows"] = match_pillows(pillows, loc.get("pillows", [])) if pillows else []
+                if loc.get("resort_hs"):
+                    try:
+                        item["pillows"].insert(0, RESORT_HS[loc["resort_hs"]]())
+                    except Exception as e:  # noqa: BLE001
+                        errors.append(f"resort snow {loc['id']}: {e}")
             cams = []
             for cam in loc.get("cams", []):
                 try:
@@ -656,6 +817,8 @@ def main():
     data = {
         "updated": datetime.now(timezone.utc).isoformat(timespec="minutes"),
         "bigDayCm": BIG_DAY_CM,
+        "forecastModels": FORECAST_INFO.get("models"),
+        "forecastModelsUsed": FORECAST_INFO.get("used", []),
         "locations": result,
         "errors": errors,
     }

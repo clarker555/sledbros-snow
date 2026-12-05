@@ -228,8 +228,8 @@ function sledCard(L, big){
   const sign = v => v == null ? '' : (v > 0 ? '+' + v : '' + v);
   const pil = pk ? `<div class="pack">
       <div class="pnum">${esc(pk.depth)}<small> cm</small></div>
-      <div class="pinfo"><b>Measured snowpack</b><br>${esc(pk.station)} station${pk.stationElev ? ` · ${pk.stationElev} m` : ''}${pk.stationElev && L.elev && pk.stationElev < L.elev - 400 ? `<br><span style="color:#ffb3b3">Low station: expect more snow up high</span>` : ''}
-        <div class="pchg">${pk.chg24 != null ? `<span>${sign(pk.chg24)} cm 24h</span>` : ''}${pk.chg7d != null ? `<span>${sign(pk.chg7d)} cm 7 days</span>` : ''}</div></div>
+      <div class="pinfo"><b>Measured snowpack</b><br>${pk.url ? `<a href="${esc(pk.url)}" target="_blank" rel="noopener">${esc(pk.station)}</a>` : esc(pk.station)} station${pk.stationElev ? ` · ${pk.stationElev} m` : ''}${pk.stationElev && L.elev && pk.stationElev < L.elev - 400 ? `<br><span style="color:#ffb3b3">Low station: expect more snow up high</span>` : ''}
+        <div class="pchg">${pk.chg24 != null ? `<span>${sign(pk.chg24)} cm 24h</span>` : ''}${pk.chg7d != null ? `<span>${sign(pk.chg7d)} cm 7 days</span>` : ''}${pk.chg24 == null && pk.new24 != null ? `<span>${esc(pk.new24)} cm new 24h</span>` : ''}${pk.new7d != null ? `<span>${esc(pk.new7d)} cm new 7 days</span>` : ''}</div></div>
     </div>` : `<div class="pack none"><div class="pinfo"><b>Measured snowpack</b><br>No automated station near this area</div></div>`;
   const fzl = f ? f.days.find(d => d.date === today()) : null;
   const fz = fzl && fzl.fzl != null ? `<div class="meta">Today: ${Math.round(fzl.tmin)}° to ${Math.round(fzl.tmax)}° at ${L.elev} m, freezing level <b>${fzl.fzl} m</b></div>` : '';
@@ -391,7 +391,7 @@ async function main(){
       ${(() => { const cs = by('prairie').flatMap(L => (L.cams || []).map(c => ({...c, name: L.name + ' · ' + c.name.replace(/^Hwy: /, '')}))); return cs.length ? `<div class="cams ski">${cs.map(c => camTile(c)).join('')}</div>` : ''; })()}
     </section>
     ${(data.errors || []).length ? `<p class="note err">Some sources didn't respond on the last update (${data.errors.length}).</p>` : ''}
-    <p class="disc">Snow, weather, avalanche, grooming and camera info is pulled automatically from Open-Meteo, Avalanche Canada, avalanche.org, BC River Forecast Centre, NRCS SNOTEL, DriveBC, Parks Canada and local snowmobile club sites. It may be delayed or wrong. Always check the official source and the avalanche forecast before you ride.</p>
+    <p class="disc">Snow, weather, avalanche, grooming and camera info is pulled automatically from Open-Meteo, Avalanche Canada, avalanche.org, BC River Forecast Centre, Revelstoke Mountain Resort, Kicking Horse Mountain Resort, NRCS SNOTEL, DriveBC, Parks Canada and local snowmobile club sites.${data.forecastModels ? ` Forecast models: ${esc(data.forecastModels)}.` : ''} Updated every hour. It may be delayed or wrong. Always check the official source and the avalanche forecast before you ride.</p>
     <footer class="credit">
       <img src="eric-clark-realtor.jpg" alt="Eric Clark, REALTOR®, MaxWell Progressive" width="216" height="76">
       <div class="ctext">
