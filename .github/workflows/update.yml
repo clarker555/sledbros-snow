@@ -2,8 +2,10 @@ name: Update snow data and publish
 
 on:
   schedule:
-    # every hour (UTC). GitHub may delay scheduled runs a bit.
-    - cron: "17 * * * *"
+    # Hourly 6 AM-10 PM Edmonton (13:00-05:00 UTC in winter), every 3 h overnight.
+    # GitHub may delay scheduled runs a bit.
+    - cron: "17 0-5,13-23 * * *"
+    - cron: "17 6,9,12 * * *"
   workflow_dispatch:
   push:
     branches: [main]
