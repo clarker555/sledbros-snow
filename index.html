@@ -228,7 +228,7 @@ function sledCard(L, big){
   const sign = v => v == null ? '' : (v > 0 ? '+' + v : '' + v);
   const pil = pk ? `<div class="pack">
       <div class="pnum">${esc(pk.depth)}<small> cm</small></div>
-      <div class="pinfo"><b>Measured snowpack</b><br>${pk.url ? `<a href="${esc(pk.url)}" target="_blank" rel="noopener">${esc(pk.station)}</a>` : esc(pk.station)} station${pk.stationElev ? ` · ${pk.stationElev} m` : ''}${pk.stationElev && L.elev && pk.stationElev < L.elev - 400 ? `<br><span style="color:#ffb3b3">Low station: expect more snow up high</span>` : ''}
+      <div class="pinfo"><b>Measured snowpack</b><br>${pk.url ? `<a href="${esc(pk.url)}" target="_blank" rel="noopener">${esc(pk.station)}</a>` : esc(pk.station)} station${pk.stationElev ? ` · ${pk.stationElev} m` : ''}${pk.stationElev && L.elev && pk.stationElev < L.elev - 150 ? `<br><span style="color:#ffb3b3">Station is below riding elevation: expect more snow up high</span>` : ''}
         <div class="pchg">${pk.chg24 != null ? `<span>${sign(pk.chg24)} cm 24h</span>` : ''}${pk.chg7d != null ? `<span>${sign(pk.chg7d)} cm 7 days</span>` : ''}${pk.chg24 == null && pk.new24 != null ? `<span>${esc(pk.new24)} cm new 24h</span>` : ''}${pk.new7d != null ? `<span>${esc(pk.new7d)} cm new 7 days</span>` : ''}</div></div>
     </div>` : `<div class="pack none"><div class="pinfo"><b>Measured snowpack</b><br>No automated station near this area</div></div>`;
   const fzl = f ? f.days.find(d => d.date === today()) : null;
