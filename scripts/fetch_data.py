@@ -542,6 +542,128 @@ def fetch_avalanche(loc):
     }
 
 
+# ---------------------------------------------------------------- MIN reports
+# Avalanche Canada Mountain Information Network: field reports by guides and
+# recreationists. Snow depth (HS) is rarely a structured field, so we look for it
+# in any field (including the comments) and show it marked with * and its date.
+MIN_HOSTS = ["https://api.avalanche.ca", "https://avcan-services-api.prod.avalanche.ca"]
+MIN_DAYS = 10
+MIN_KM = 40
+HS_PATTERNS = [
+    r"\bHS\s*(?:of|=|:|~|was|is|around|approx\.?|about)?\s*~?(\d{2,3})\s*(?:cm)?\b",
+    r"\b(\d{2,3})\s*cm\s*(?:HS|total\s+depth|of\s+snow\s+on\s+the\s+ground|total\s+snow|snowpack|snow\s*depth|base)\b",
+    r"\b(?:snow\s*depth|snowpack\s*depth|total\s*depth|height\s*of\s*snow)\s*(?:of|=|:|~|was|is|around|about)?\s*~?(\d{2,3})\s*cm\b",
+]
+
+
+def _min_list():
+    end = datetime.now(timezone.utc).date()
+    q = f"fromdate={end - timedelta(days=MIN_DAYS)}&todate={end}&pagesize=500"
+    last = None
+    for host in MIN_HOSTS:
+        for path in ("/min/submissions", "/min/en/submissions"):
+            try:
+                d = get_json(f"{host}{path}?{q}")
+            except Exception as e:  # noqa: BLE001
+                last = e
+                continue
+            items = d if isinstance(d, list) else (d.get("items") or d.get("data") or d.get("results") or d.get("submissions") or [])
+            log(f"MIN {host}{path}: {len(items)} reports")
+            if items:
+                log(f"  MIN sample keys: {sorted(items[0].keys())[:30]}")
+                return items
+    if last:
+        raise last
+    return []
+
+
+def _latlon(s):
+    loc = s.get("location") if isinstance(s, dict) else None
+    for c in (loc, s):
+        if isinstance(c, dict):
+            lat = c.get("lat") or c.get("latitude")
+            lon = c.get("lng") or c.get("lon") or c.get("longitude")
+            if lat is not None and lon is not None:
+                return float(lat), float(lon)
+            co = c.get("coordinates")
+            if isinstance(co, (list, tuple)) and len(co) >= 2:
+                a, b = float(co[0]), float(co[1])
+                return (a, b) if abs(a) < 90 and abs(b) > 90 else (b, a)
+        if isinstance(c, (list, tuple)) and len(c) >= 2:
+            a, b = float(c[0]), float(c[1])
+            return (a, b) if abs(a) < 90 and abs(b) > 90 else (b, a)
+        if isinstance(c, str) and "," in c:
+            a, b = (float(x) for x in c.split(",")[:2])
+            return (a, b) if abs(a) < 90 and abs(b) > 90 else (b, a)
+    return None
+
+
+def _strings(o, key=""):
+    if isinstance(o, dict):
+        for k, v in o.items():
+            yield from _strings(v, k)
+    elif isinstance(o, list):
+        for v in o:
+            yield from _strings(v, key)
+    elif isinstance(o, (str, int, float)) and not isinstance(o, bool):
+        yield key, o
+
+
+def _min_hs(s):
+    for k, v in _strings(s):
+        if isinstance(v, (int, float)) and re.fullmatch(r"(?i)(hs|snow_?depth|snowpack_?depth|height_?of_?snow)", k):
+            if 10 <= v <= 600:
+                return int(v)
+        if isinstance(v, str):
+            txt = re.sub(r"<[^>]+>", " ", v)
+            for pat in HS_PATTERNS:
+                m = re.search(pat, txt, re.I)
+                if m and 10 <= int(m.group(1)) <= 600:
+                    return int(m.group(1))
+    return None
+
+
+def fetch_min_depths(zones):
+    """{zone id: newest MIN report with a snow depth within MIN_KM, MIN_DAYS}."""
+    import math
+    items = _min_list()
+    out = {}
+    found = 0
+    for s in items:
+        try:
+            ll = _latlon(s)
+        except (TypeError, ValueError):
+            ll = None
+        if not ll:
+            continue
+        hs = _min_hs(s)
+        if hs is None:
+            continue
+        found += 1
+        date = str(s.get("date") or s.get("datetime") or s.get("observedAt") or s.get("submittedAt") or "")[:10]
+        sid = s.get("submissionID") or s.get("subid") or s.get("id") or s.get("submissionId")
+        elev = None
+        for _, v in _strings(s):
+            if isinstance(v, str):
+                m = re.search(r"\b([12]\d{3})\s*m\b", v)
+                if m:
+                    elev = int(m.group(1))
+                    break
+        for z in zones:
+            km = 6371 * math.hypot(math.radians(ll[0] - z["lat"]),
+                                   math.radians(ll[1] - z["lon"]) * math.cos(math.radians(ll[0])))
+            if km > MIN_KM:
+                continue
+            cur = out.get(z["id"])
+            if cur is None or (date, -km) > (cur["date"], -cur["km"]):
+                out[z["id"]] = {"depth": hs, "date": date, "km": round(km), "elev": elev,
+                                "title": str(s.get("title") or s.get("name") or "")[:80],
+                                "url": f"https://avalanche.ca/mountain-information-network/submissions/{sid}" if sid else
+                                       "https://avalanche.ca/map"}
+    log(f"MIN: {found} reports with a snow depth; matched {[(k, v['depth'], v['date']) for k, v in out.items()]}")
+    return out
+
+
 # ---------------------------------------------------------------- US sources
 _US_AVY = None
 
@@ -922,12 +1044,19 @@ def main():
     except Exception as e:  # noqa: BLE001
         log("nearby station list failed:", e)
 
+    try:
+        min_hs = fetch_min_depths([l for l in LOCATIONS if l["kind"] in ("sled", "ski")])
+    except Exception as e:  # noqa: BLE001
+        log("MIN reports failed:", e)
+        min_hs = {}
+
     result = []
     for loc in LOCATIONS:
         item = {k: loc[k] for k in ("id", "name", "kind", "lat", "lon")}
         item["elev"] = loc.get("elev")
         item["links"] = loc.get("links", [])
         item["forecast"] = fc.get(loc["id"])
+        item["minReport"] = min_hs.get(loc["id"])
         if loc["kind"] == "prairie":
             try:
                 item["cams"] = nearest_ab_cams(loc["lat"], loc["lon"])
