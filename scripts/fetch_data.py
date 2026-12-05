@@ -27,7 +27,6 @@ LOCATIONS = [
     # --- Mountain sledding (main focus) ---
     {"id": "valemount", "name": "Valemount", "kind": "sled", "lat": 52.62, "lon": -119.10, "elev": 1800,
      "hwy_lat": 52.83, "hwy_lon": -119.27,
-     "avwx_probe": ["Cn Overlander", "Chappel Creek"],
      "pillow_avg": ["Azure River", "Mount Cook"], "pillows": ["Yellowhead"],
      "cams": [{"name": "Clemina Creek Cabin", "type": "varda", "slug": "clemina-creek"},
               {"name": "Allan Creek Cabin", "type": "varda", "slug": "allan-creek"},
@@ -39,7 +38,7 @@ LOCATIONS = [
      "links": [["Sled Blue River (club)", "https://sledblueriver.com/"], ["Grooming", "https://sledblueriver.com/grooming-snow-conditions/"]]},
     {"id": "mcbride", "name": "McBride", "kind": "sled", "lat": 53.27, "lon": -120.05, "elev": 1800,
      "hwy_lat": 53.30, "hwy_lon": -120.17,
-     "avwx": ["Renshaw", "Tommy Creek", "Cn Overlander"], "pillows": ["McBride"],
+     "avwx": ["Renshaw", "Tommy Creek"], "pillows": ["McBride"],
      "cams": [],
      "links": [["Sled McBride (club)", "https://sledmcbride.ca/"]]},
     {"id": "golden", "name": "Golden", "kind": "sled", "lat": 51.30, "lon": -117.20, "elev": 1900,
