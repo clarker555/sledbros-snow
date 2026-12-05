@@ -47,7 +47,7 @@ LOCATIONS = [
               {"name": "Rogers Pass highway", "type": "fixed", "url": "https://www.drivebc.ca/images/101.jpg"}],
      "links": [["Sled Golden (club)", "https://sledgolden.com/"]]},
     {"id": "revelstoke", "name": "Revelstoke", "kind": "sled", "lat": 51.08, "lon": -118.10, "elev": 1700,
-     "resort_hs": "rmr", "pillows": [],
+     "resort_hs": "rmr", "pillows": ["Mount Revelstoke"],
      "cams": [{"name": "Boulder Cabin", "type": "fixed", "url": "https://sledrevelstoke.com/cameras/revycam/CurrentImage.jpg"},
               {"name": "Frisby", "type": "fixed", "url": "https://sledrevelstoke.com/cameras/gcfrisbycam/CurrentImage.jpg"},
               {"name": "Yeti Cam", "type": "fixed", "url": "https://sledrevelstoke.com/cameras/yeticam/CurrentImage.jpg"},
@@ -59,7 +59,7 @@ LOCATIONS = [
               {"name": "Owlhead Cabin", "type": "wp_page", "url": "https://sledsicamous.com/owlhead-cam/"}],
      "links": [["Sled Sicamous (club)", "https://sledsicamous.com/"], ["Cameras", "https://sledsicamous.com/cameras/"]]},
     {"id": "whistler-sled", "name": "Whistler / Pemberton", "kind": "sled", "lat": 50.10, "lon": -123.15, "elev": 1600,
-     "pillows": ["Callaghan"],
+     "pillows": ["Tenquille", "Callaghan"],
      "cams": [],
      "links": [["Whistler sled areas", "https://www.whistler.com/activities/snowmobiling/"]]},
 
@@ -639,17 +639,52 @@ def fetch_pillows():
 
 
 # Station elevations (m) from BC River Forecast Centre ASP summary 2025-26
-STATION_ELEV = {"1A01P": 1860, "1A02P": 1611, "1E02P": 1550, "1E08P": 1652, "1E03AP": 1880,
-                "2A34P": 1182, "1F04P": 1950, "3A20P": 1017}
+STATION_ELEV = {
+    "1A01P": 1860, "1A02P": 1610, "1A03P": 1470, "1A05P": 1740, "1A14P": 1130, "1A15P": 1580, "1A17P": 1680,
+    "1C05P": 1718, "1C12P": 1780, "1C14P": 1382, "1C18P": 1850, "1C38P": 1829, "1C40P": 1969, "1C41P": 1670,
+    "1D06P": 1680, "1D08P": 1208, "1E02P": 1570, "1E03AP": 1880, "1E08P": 1640, "1E10P": 1770, "1E14P": 1280,
+    "1F03P": 1890, "1F04P": 1950, "1F06P": 1500, "2A06P": 1850, "2A18P": 1840, "2A21P": 1935, "2A27P": 965,
+    "2A30P": 2131, "2A31P": 2201, "2A32P": 2122, "2A33P": 2599, "2A34P": 1182, "2A35P": 577, "2B06P": 1620,
+    "2B08P": 1800, "2F10P": 1840, "3A09P": 900, "3A19P": 1180, "3A20P": 1017, "3A25P": 1360, "3A28P": 1420,
+}
+
+
+def log_nearby_stations(latest):
+    """Diagnostic: list the BC snow stations nearest each sled zone (helps choose better stations)."""
+    url = ("https://openmaps.gov.bc.ca/geo/pub/wfs?service=WFS&version=2.0.0&request=GetFeature"
+           "&typeName=pub:WHSE_WATER_MANAGEMENT.SSL_SNOW_ASWS_STNS_SP&outputFormat=json&srsName=EPSG:4326")
+    feats = get_json(url).get("features", [])
+    import math
+    stns = []
+    for f in feats:
+        g = f.get("geometry") or {}
+        pr = f.get("properties") or {}
+        if g.get("type") == "Point":
+            lon, lat = g["coordinates"][:2]
+            stns.append((pr.get("LOCATION_ID") or pr.get("SNOW_ASWS_STN_ID") or "?", pr.get("LOCATION_NAME"), lat, lon,
+                         pr.get("ELEVATION"), pr.get("STATUS")))
+    have = {k.split()[0]: v["depth"] for k, v in latest.items()}
+    for loc in LOCATIONS:
+        if loc["kind"] != "sled":
+            continue
+        d = []
+        for sid, nm, lat, lon, el, st in stns:
+            km = 6371 * math.hypot(math.radians(lat - loc["lat"]),
+                                   math.radians(lon - loc["lon"]) * math.cos(math.radians(lat)))
+            d.append((round(km), sid, nm, el, st, have.get(sid)))
+        d.sort()
+        log(f"  nearby stations {loc['id']}: {d[:6]}")
 
 
 def match_pillows(latest, frags):
     hits = []
-    for name, v in latest.items():
-        if any(f.lower() in name.lower() for f in frags):
-            code = name.split()[0]
-            hits.append({"station": re.sub(r"^\S+\s+", "", name), "stationElev": STATION_ELEV.get(code), **v})
-    return hits[:2]
+    for f in frags:  # keep the order the fragments are listed in
+        for name, v in latest.items():
+            if f.lower() in name.lower() and not any(h["_name"] == name for h in hits):
+                code = name.split()[0]
+                hits.append({"_name": name, "station": re.sub(r"^\S+\s+", "", name),
+                             "stationElev": STATION_ELEV.get(code), **v})
+    return [{k: v for k, v in h.items() if k != "_name"} for h in hits[:2]]
 
 
 # ---------------------------------------------------------------- resort snow stations
@@ -867,6 +902,11 @@ def main():
         errors.append(f"model snow depth: {e}")
         log("model depth failed:", e)
         model_depth = {}
+
+    try:
+        log_nearby_stations(pillows)
+    except Exception as e:  # noqa: BLE001
+        log("nearby station list failed:", e)
 
     result = []
     for loc in LOCATIONS:
