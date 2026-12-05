@@ -27,7 +27,7 @@ LOCATIONS = [
     # --- Mountain sledding (main focus) ---
     {"id": "valemount", "name": "Valemount", "kind": "sled", "lat": 52.62, "lon": -119.10, "elev": 1800,
      "hwy_lat": 52.83, "hwy_lon": -119.27,
-     "pillows": ["Yellowhead"],
+     "pillow_avg": ["Azure River", "Mount Cook"], "pillows": ["Yellowhead"],
      "cams": [{"name": "Clemina Creek Cabin", "type": "varda", "slug": "clemina-creek"},
               {"name": "Allan Creek Cabin", "type": "varda", "slug": "allan-creek"},
               {"name": "Westridge (Valemount)", "type": "fixed", "url": "https://www.cclnetworks.ca/mms-westridge-cam.jpg"}],
@@ -676,6 +676,20 @@ def log_nearby_stations(latest):
         log(f"  nearby stations {loc['id']}: {d[:6]}")
 
 
+def average_pillows(hits):
+    """One combined reading from several stations (used where no single station is close)."""
+    if len(hits) < 2:
+        return hits[0] if hits else None
+
+    def avg(k):
+        v = [h[k] for h in hits if h.get(k) is not None]
+        return round(sum(v) / len(v)) if len(v) == len(hits) else None
+
+    return {"station": "Avg of " + " & ".join(h["station"] for h in hits),
+            "stationElev": avg("stationElev"), "depth": avg("depth"),
+            "time": min(h["time"] for h in hits), "chg24": avg("chg24"), "chg7d": avg("chg7d")}
+
+
 def match_pillows(latest, frags):
     hits = []
     for f in frags:  # keep the order the fragments are listed in
@@ -947,6 +961,10 @@ def main():
                     item["pillows"] = []
             else:
                 item["pillows"] = match_pillows(pillows, loc.get("pillows", [])) if pillows else []
+                if loc.get("pillow_avg") and pillows:
+                    av = average_pillows(match_pillows(pillows, loc["pillow_avg"]))
+                    if av:
+                        item["pillows"].insert(0, av)
                 if loc.get("resort_hs"):
                     try:
                         item["pillows"].insert(0, dict(RESORT_HS[loc["resort_hs"]]()))
