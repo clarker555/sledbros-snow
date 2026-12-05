@@ -38,7 +38,7 @@ LOCATIONS = [
      "links": [["Sled Blue River (club)", "https://sledblueriver.com/"], ["Grooming", "https://sledblueriver.com/grooming-snow-conditions/"]]},
     {"id": "mcbride", "name": "McBride", "kind": "sled", "lat": 53.27, "lon": -120.05, "elev": 1800,
      "hwy_lat": 53.30, "hwy_lon": -120.17,
-     "pillows": ["McBride"],
+     "avwx": ["Renshaw", "Tommy Creek"], "pillows": ["McBride"],
      "cams": [],
      "links": [["Sled McBride (club)", "https://sledmcbride.ca/"]]},
     {"id": "golden", "name": "Golden", "kind": "sled", "lat": 51.30, "lon": -117.20, "elev": 1900,
@@ -540,6 +540,98 @@ def fetch_avalanche(loc):
         "highlights": re.sub(r"<[^>]+>", "", rep.get("highlights") or "").strip()[:300],
         "url": d.get("url") or "https://avalanche.ca/map",
     }
+
+
+# ---------------------------------------------------------------- Avalanche Canada weather stations
+# Avalanche Canada's station network (its own remote stations plus Parks Canada and
+# MoTI avalanche program stations). Marshall pointed us at the AvCan Renshaw station.
+AVWX = "https://weather.prod.avalanche.ca"
+
+
+def _avwx_stations():
+    d = get_json(f"{AVWX}/stations")
+    items = d if isinstance(d, list) else (d.get("stations") or d.get("items") or d.get("data") or [])
+    out = []
+    for st in items:
+        if not isinstance(st, dict):
+            continue
+        lat = st.get("latitude") or st.get("lat")
+        lon = st.get("longitude") or st.get("lon") or st.get("lng")
+        if lat is None or lon is None:
+            ll = _latlon(st)
+            if not ll:
+                continue
+            lat, lon = ll
+        out.append({"id": st.get("id") or st.get("stationId") or st.get("station"),
+                    "name": st.get("name") or st.get("stationName") or "",
+                    "lat": float(lat), "lon": float(lon),
+                    "elev": _num(st.get("elevation") or st.get("elev")), "raw_keys": sorted(st.keys())})
+    return out
+
+
+def _avwx_hs(sid):
+    d = get_json(f"{AVWX}/stations/{sid}/measurements")
+    rows = d if isinstance(d, list) else (d.get("measurements") or d.get("data") or [])
+    rows = [r for r in rows if isinstance(r, dict)]
+    key_t = next((k for k in ("measurementDateTime", "dateTime", "datetime", "time") if rows and k in rows[0]), None)
+    key_h = next((k for k in ("snowHeight", "snow_height", "snowDepth", "hs", "HS") if rows and k in rows[0]), None)
+    if not rows or not key_t or not key_h:
+        log(f"  avwx {sid}: no snow height (keys {sorted(rows[0].keys()) if rows else []})")
+        return None
+    pts = []
+    for r in rows:
+        try:
+            t = datetime.fromisoformat(str(r[key_t]).replace("Z", "+00:00"))
+            h = float(r[key_h])
+        except (TypeError, ValueError):
+            continue
+        if -5 <= h <= 800:
+            pts.append((t, max(0.0, h)))
+    if not pts:
+        return None
+    pts.sort()
+    t, h = pts[-1]
+    if t.tzinfo and (datetime.now(timezone.utc) - t) > timedelta(days=3):
+        log(f"  avwx {sid}: newest snow height is old ({t})")
+        return None
+
+    def ago(hrs):
+        older = [p for p in pts if p[0] <= t - timedelta(hours=hrs)]
+        return round(h - older[-1][1]) if older else None
+
+    return {"depth": round(h), "time": t.strftime("%Y-%m-%d %H:%M"), "chg24": ago(24), "chg7d": ago(168)}
+
+
+def fetch_avwx_depths(zones):
+    """{zone id: station reading} for zones that list avwx station names; logs stations near each sled zone."""
+    import math
+    stns = _avwx_stations()
+    log(f"avwx: {len(stns)} stations; sample keys {stns[0]['raw_keys'] if stns else []}")
+    out = {}
+    for z in zones:
+        near = []
+        for st in stns:
+            km = 6371 * math.hypot(math.radians(st["lat"] - z["lat"]),
+                                   math.radians(st["lon"] - z["lon"]) * math.cos(math.radians(st["lat"])))
+            if km <= 80:
+                near.append((round(km), st))
+        near.sort(key=lambda x: x[0])
+        log(f"  avwx near {z['id']}: {[(km, st['id'], st['name'], st['elev']) for km, st in near[:6]]}")
+        for want in z.get("avwx", []):
+            st = next((st for _, st in near if want.lower() in st["name"].lower()), None)
+            if not st:
+                continue
+            try:
+                r = _avwx_hs(st["id"])
+            except Exception as e:  # noqa: BLE001
+                log(f"  avwx {st['name']} failed:", e)
+                continue
+            log(f"  avwx {z['id']} <- {st['name']}: {r}")
+            if r:
+                out[z["id"]] = {"station": st["name"] + " (Avalanche Canada)", "stationElev": st["elev"],
+                                "url": f"https://avalanche.ca/weather/stations/{st['id']}", **r}
+                break
+    return out
 
 
 # ---------------------------------------------------------------- MIN reports
@@ -1045,6 +1137,12 @@ def main():
         log("nearby station list failed:", e)
 
     try:
+        avwx = fetch_avwx_depths([l for l in LOCATIONS if l["kind"] == "sled"])
+    except Exception as e:  # noqa: BLE001
+        log("avalanche canada stations failed:", e)
+        avwx = {}
+
+    try:
         min_hs = fetch_min_depths([l for l in LOCATIONS if l["kind"] in ("sled", "ski")])
     except Exception as e:  # noqa: BLE001
         log("MIN reports failed:", e)
@@ -1090,6 +1188,8 @@ def main():
                     item["pillows"] = []
             else:
                 item["pillows"] = match_pillows(pillows, loc.get("pillows", [])) if pillows else []
+                if loc["id"] in avwx:
+                    item["pillows"].insert(0, avwx[loc["id"]])
                 if loc.get("pillow_avg") and pillows:
                     av = average_pillows(match_pillows(pillows, loc["pillow_avg"]))
                     if av:
