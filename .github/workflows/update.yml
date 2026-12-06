@@ -2,15 +2,15 @@ name: Update snow data and publish
 
 on:
   schedule:
-    # every 3 hours (UTC 02,05,...,23 at :17). The 14:17 UTC run is 7:17 AM MST / 8:17 AM MDT,
-    # which writes the daily history snapshot. GitHub may delay scheduled runs a bit.
-    - cron: "17 2-23/3 * * *"
+    # every hour, around the clock. GitHub may delay scheduled runs a bit.
+    # The history snapshot is written once per 3-hour slot (see log_history).
+    - cron: "17 * * * *"
   workflow_dispatch:
   push:
     branches: [main]
 
 permissions:
-  contents: write  # to commit the daily history CSVs
+  contents: write  # to commit the history CSVs
   pages: write
   id-token: write
 
@@ -33,8 +33,8 @@ jobs:
           python scripts/fetch_data.py _site/data.json
         env:
           AB511_KEY: ${{ secrets.AB511_KEY }}
-      - name: Save daily history
-        # fetch_data.py appends one snapshot a day to history/*.csv (first run after 7 AM Mountain).
+      - name: Save snow history
+        # fetch_data.py appends a snapshot to history/*.csv once every 3 hours.
         # Pushes made with the workflow token don't start another run.
         run: |
           mkdir -p history && cp -r history _site/
@@ -42,7 +42,7 @@ jobs:
           if git diff --cached --quiet; then echo "no new history"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -q -m "Daily snow history $(TZ=America/Edmonton date +%F)"
+          git commit -q -m "Snow history $(TZ=America/Edmonton date +%FT%H:00)"
           for i in 1 2 3 4; do
             git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0
             sleep $((i * 5))

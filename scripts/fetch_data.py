@@ -1118,14 +1118,14 @@ def stamp(ts):
 
 
 # ---------------------------------------------------------------- history
-# One snapshot a day, for later forecast scoring and snow-depth replays.
-# The hourly run writes it the first time it runs at or after HISTORY_HOUR
-# local time (after resort morning reports and the overnight model runs);
-# later runs that day see the date already logged and skip.
-HISTORY_HOUR = 7
-OBS_COLS = ["date", "logged", "location", "kind", "depth_cm", "depth_source", "depth_time", "chg24_cm",
+# One snapshot every 3 hours (local 00, 03, 06 ... 21), for later forecast
+# scoring and snow-depth replays. The hourly run writes it the first time it
+# runs inside each 3-hour slot; later runs in the same slot see it logged and
+# skip. Files are one per month so none grows too big for GitHub.
+HISTORY_EVERY_H = 3
+OBS_COLS = ["slot", "logged", "location", "kind", "depth_cm", "depth_source", "depth_time", "chg24_cm",
             "min_hs_cm", "min_date", "model_snow_yesterday_cm"]
-FC_COLS = ["run_date", "logged", "location", "model"] + [f"d{i}" for i in range(10)]
+FC_COLS = ["slot", "logged", "location", "model"] + [f"d{i}" for i in range(10)]
 FC_MODELS = ["blend"] + MODELS
 
 
@@ -1147,16 +1147,14 @@ def _append(path, cols, rows):
 
 def log_history(result, folder, now=None):
     now = now or datetime.now(ZoneInfo(TZ))
-    force = os.environ.get("HISTORY_FORCE") == "1"
-    if now.hour < HISTORY_HOUR and not force:
-        log(f"history: before {HISTORY_HOUR}:00 local, not logging yet")
-        return False
-    today = now.strftime("%Y-%m-%d")
+    slot = now.replace(hour=now.hour // HISTORY_EVERY_H * HISTORY_EVERY_H, minute=0,
+                       second=0, microsecond=0).strftime("%Y-%m-%dT%H:%M")
     os.makedirs(folder, exist_ok=True)
-    obs_path = os.path.join(folder, f"observed-{now.year}.csv")
-    fc_path = os.path.join(folder, f"forecasts-{now.year}.csv")
-    if today in _logged_dates(obs_path, "date"):
-        log(f"history: {today} already logged")
+    month = now.strftime("%Y-%m")
+    obs_path = os.path.join(folder, f"observed-{month}.csv")
+    fc_path = os.path.join(folder, f"forecasts-{month}.csv")
+    if slot in _logged_dates(obs_path, "slot"):
+        log(f"history: {slot} already logged")
         return False
     logged = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
     yday = (now - timedelta(days=1)).strftime("%Y-%m-%d")
@@ -1166,7 +1164,7 @@ def log_history(result, folder, now=None):
         mn = it.get("minReport") or {}
         days = {d["date"]: d for d in (it.get("forecast") or {}).get("days", [])}
         obs.append({
-            "date": today, "logged": logged, "location": it["id"], "kind": it["kind"],
+            "slot": slot, "logged": logged, "location": it["id"], "kind": it["kind"],
             "depth_cm": p.get("depth"), "depth_source": p.get("station"),
             "depth_time": p.get("time") or p.get("date"), "chg24_cm": p.get("chg24"),
             "min_hs_cm": mn.get("depth"), "min_date": mn.get("date"),
@@ -1177,13 +1175,13 @@ def log_history(result, folder, now=None):
             dd = per.get(m)
             if not dd:
                 continue
-            row = {"run_date": today, "logged": logged, "location": it["id"], "model": m}
+            row = {"slot": slot, "logged": logged, "location": it["id"], "model": m}
             for i in range(10):
                 row[f"d{i}"] = dd.get((now + timedelta(days=i)).strftime("%Y-%m-%d"))
             fcs.append(row)
     _append(obs_path, OBS_COLS, obs)
     _append(fc_path, FC_COLS, fcs)
-    log(f"history: logged {today}: {len(obs)} observed rows, {len(fcs)} forecast rows")
+    log(f"history: logged {slot}: {len(obs)} observed rows, {len(fcs)} forecast rows")
     return True
 
 
