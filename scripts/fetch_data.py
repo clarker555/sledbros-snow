@@ -249,8 +249,15 @@ def fetch_forecasts_blend(locs):
             if any(x is not None for x in h.get(f"snowfall_{m}", [])):
                 used.add(m)
         per = {}
+        pm = {}  # per-model daily snowfall: {model: {date: [sum, hours]}}
         for i, t in enumerate(h["time"]):
             k = t[:10]
+            for m in MODELS:
+                a = h.get(f"snowfall_{m}")
+                if a and i < len(a) and a[i] is not None:
+                    c = pm.setdefault(m, {}).setdefault(k, [0.0, 0])
+                    c[0] += a[i]
+                    c[1] += 1
             row = per.setdefault(k, {"snow": 0.0, "n": 0, "t": [], "w": [], "c": [], "f": []})
             sn = _blend(h, "snowfall", i)
             if sn is not None:
@@ -276,6 +283,10 @@ def fetch_forecasts_blend(locs):
                 "fzl": round(max(r["f"])) if r["f"] else None,
             })
         out[loc["id"]] = summarize(days)
+        # only whole days (>= 20 of 24 hours) count, so a model's last partial day isn't logged as low
+        MODEL_DAYS[loc["id"]] = {m: {k: round(v[0], 1) for k, v in dd.items() if v[1] >= 20}
+                                 for m, dd in pm.items()}
+        MODEL_DAYS[loc["id"]]["blend"] = {d["date"]: d["snow"] for d in days}
     log(f"forecast blend: models with data = {sorted(used)}")
     if not used:
         raise RuntimeError("no model returned snowfall")
@@ -285,6 +296,7 @@ def fetch_forecasts_blend(locs):
 
 
 FORECAST_INFO = {}
+MODEL_DAYS = {}  # {loc_id: {model or "blend": {date: snow_cm}}}, filled by fetch_forecasts_blend
 
 
 def fetch_forecasts_best(locs):
@@ -1105,6 +1117,76 @@ def stamp(ts):
         return None
 
 
+# ---------------------------------------------------------------- history
+# One snapshot a day, for later forecast scoring and snow-depth replays.
+# The hourly run writes it the first time it runs at or after HISTORY_HOUR
+# local time (after resort morning reports and the overnight model runs);
+# later runs that day see the date already logged and skip.
+HISTORY_HOUR = 7
+OBS_COLS = ["date", "logged", "location", "kind", "depth_cm", "depth_source", "depth_time", "chg24_cm",
+            "min_hs_cm", "min_date", "model_snow_yesterday_cm"]
+FC_COLS = ["run_date", "logged", "location", "model"] + [f"d{i}" for i in range(10)]
+FC_MODELS = ["blend"] + MODELS
+
+
+def _logged_dates(path, col):
+    if not os.path.exists(path):
+        return set()
+    with open(path, newline="") as f:
+        return {r[col] for r in csv.DictReader(f)}
+
+
+def _append(path, cols, rows):
+    new = not os.path.exists(path)
+    with open(path, "a", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=cols, extrasaction="ignore")
+        if new:
+            w.writeheader()
+        w.writerows(rows)
+
+
+def log_history(result, folder, now=None):
+    now = now or datetime.now(ZoneInfo(TZ))
+    force = os.environ.get("HISTORY_FORCE") == "1"
+    if now.hour < HISTORY_HOUR and not force:
+        log(f"history: before {HISTORY_HOUR}:00 local, not logging yet")
+        return False
+    today = now.strftime("%Y-%m-%d")
+    os.makedirs(folder, exist_ok=True)
+    obs_path = os.path.join(folder, f"observed-{now.year}.csv")
+    fc_path = os.path.join(folder, f"forecasts-{now.year}.csv")
+    if today in _logged_dates(obs_path, "date"):
+        log(f"history: {today} already logged")
+        return False
+    logged = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
+    yday = (now - timedelta(days=1)).strftime("%Y-%m-%d")
+    obs, fcs = [], []
+    for it in result:
+        p = (it.get("pillows") or [None])[0] or {}
+        mn = it.get("minReport") or {}
+        days = {d["date"]: d for d in (it.get("forecast") or {}).get("days", [])}
+        obs.append({
+            "date": today, "logged": logged, "location": it["id"], "kind": it["kind"],
+            "depth_cm": p.get("depth"), "depth_source": p.get("station"),
+            "depth_time": p.get("time") or p.get("date"), "chg24_cm": p.get("chg24"),
+            "min_hs_cm": mn.get("depth"), "min_date": mn.get("date"),
+            "model_snow_yesterday_cm": (days.get(yday) or {}).get("snow"),
+        })
+        per = MODEL_DAYS.get(it["id"], {})
+        for m in FC_MODELS:
+            dd = per.get(m)
+            if not dd:
+                continue
+            row = {"run_date": today, "logged": logged, "location": it["id"], "model": m}
+            for i in range(10):
+                row[f"d{i}"] = dd.get((now + timedelta(days=i)).strftime("%Y-%m-%d"))
+            fcs.append(row)
+    _append(obs_path, OBS_COLS, obs)
+    _append(fc_path, FC_COLS, fcs)
+    log(f"history: logged {today}: {len(obs)} observed rows, {len(fcs)} forecast rows")
+    return True
+
+
 # ---------------------------------------------------------------- main
 def main():
     out_path = sys.argv[1] if len(sys.argv) > 1 else "data.json"
@@ -1258,6 +1340,10 @@ def main():
     with open(out_path, "w") as f:
         json.dump(data, f, separators=(",", ":"))
     log(f"wrote {out_path}; {len(errors)} errors")
+    try:
+        log_history(result, os.environ.get("HISTORY_DIR", "history"))
+    except Exception as e:  # noqa: BLE001
+        log("history log failed:", e)
     for e in errors:
         log("  -", e)
 
