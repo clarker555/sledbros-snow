@@ -837,42 +837,110 @@ def fetch_snotel(st):
 
 
 # ---------------------------------------------------------------- snow pillows
-def _plausible(series, now_t):
-    """Drop sensor glitches: readings far from the station's own median over the past week.
+# Sensor glitch check. BC snow sensors sometimes report nonsense for a few hours
+# (McBride Upper jumped 34 -> 423 cm on 2026-12-10 while every station nearby moved
+# 0-3 cm). A reading that is far from the station's own past-week median is held
+# back (the last in-line reading is shown instead) unless nearby stations saw a
+# similar change. We compare changes, not depths, since neighbours sit at
+# different elevations. If station locations can't be loaded, only a looser
+# self-check is applied.
+GLITCH_TOL_CM = 40          # off by more than max(this, half the median) -> suspect
+GLITCH_TOL_NO_NEIGHBOURS = 100  # looser limit when neighbours can't be checked
+NEIGHBOUR_KM = 120
+NEIGHBOUR_CONFIRM = 0.5     # a neighbour gaining half the jump (same direction) confirms it
 
-    The BC sensors sometimes report nonsense for a few hours (McBride Upper jumped 34 -> 423 cm
-    on 2026-12-10 while every station nearby moved 0-3 cm). A real storm can't move the median
-    of a week of hourly readings by more than ~100 cm, so anything further off is ignored.
-    """
-    week = [v for t, v in series if t >= now_t - timedelta(days=7) and 0 <= v <= 1000]
-    if not week:
-        return []
-    med = sorted(week)[len(week) // 2]
-    tol = max(100.0, med)
-    return [(t, v) for t, v in series if 0 <= v <= 1000 and abs(v - med) <= tol]
+
+@functools.lru_cache(maxsize=1)
+def _station_coords():
+    """{station code: (lat, lon)} for BC automated snow stations."""
+    url = ("https://openmaps.gov.bc.ca/geo/pub/wfs?service=WFS&version=2.0.0&request=GetFeature"
+           "&typeName=pub:WHSE_WATER_MANAGEMENT.SSL_SNOW_ASWS_STNS_SP&outputFormat=json&srsName=EPSG:4326")
+    out = {}
+    for f in get_json(url).get("features", []):
+        g, pr = f.get("geometry") or {}, f.get("properties") or {}
+        sid = pr.get("LOCATION_ID") or pr.get("SNOW_ASWS_STN_ID")
+        if g.get("type") == "Point" and sid:
+            lon, lat = g["coordinates"][:2]
+            out[sid] = (lat, lon)
+    return out
+
+
+def _km(a, b):
+    import math
+    return 6371 * math.hypot(math.radians(a[0] - b[0]), math.radians(a[1] - b[1]) * math.cos(math.radians(a[0])))
+
+
+def _week_median(series, now_t):
+    week = sorted(v for t, v in series if t >= now_t - timedelta(days=7))
+    return week[len(week) // 2] if week else None
+
+
+def _drop_glitches(all_series, coords):
+    """all_series: {column name: [(time, cm), ...]} -> same, with unconfirmed glitches removed."""
+    stats = {}
+    for name, ser in all_series.items():
+        med = _week_median(ser, ser[-1][0])
+        if med is not None:
+            stats[name] = (med, ser[-1][1] - med)  # median, latest change vs median
+    out = {}
+    for name, ser in all_series.items():
+        if name not in stats:
+            out[name] = ser
+            continue
+        med, dev = stats[name]
+        here = coords.get(name.split()[0]) if coords else None
+        tol = max(GLITCH_TOL_CM, med / 2) if here else max(GLITCH_TOL_NO_NEIGHBOURS, med)
+        bad = [(t, v) for t, v in ser if abs(v - med) > tol]
+        if not bad:
+            out[name] = ser
+            continue
+        confirmed_by = None
+        if here and abs(dev) > tol:  # the latest reading is the odd one: do neighbours agree?
+            for other, (omed, odev) in stats.items():
+                there = coords.get(other.split()[0])
+                if other != name and there and _km(here, there) <= NEIGHBOUR_KM \
+                        and odev * dev > 0 and abs(odev) >= NEIGHBOUR_CONFIRM * abs(dev):
+                    confirmed_by = f"{other} ({odev:+.0f} cm)"
+                    break
+        if confirmed_by:
+            log(f"pillows: {name} big change {dev:+.0f} cm confirmed by {confirmed_by}")
+            out[name] = ser
+        else:
+            log(f"pillows: {name} held back {len(bad)} out-of-line reading(s), latest {bad[-1][1]:.0f} cm "
+                f"(week median {med:.0f} cm, {'no neighbour agrees' if here else 'no station locations'})")
+            out[name] = [(t, v) for t, v in ser if abs(v - med) <= tol]
+    return out
 
 
 def fetch_pillows():
-    """BC River Forecast Centre automated snow depth (cm). Latest plausible value per station."""
+    """BC River Forecast Centre automated snow depth (cm). Latest believable value per station."""
     raw = get("https://www.env.gov.bc.ca/wsd/data_searches/snow/asws/data/SD.csv", timeout=60).decode("utf-8", "replace")
     rows = list(csv.reader(io.StringIO(raw)))
     header, body = rows[0], rows[1:]
-    latest = {}
 
+    all_series = {}
     for col in range(1, len(header)):
         series = []
         for r in body:
             if col < len(r) and r[col].strip():
                 try:
-                    series.append((datetime.strptime(r[0][:16], "%Y-%m-%d %H:%M"), float(r[col])))
+                    v = float(r[col])
                 except ValueError:
                     continue
-        if not series:
-            continue
-        good = _plausible(series, series[-1][0])
-        if len(good) < len(series):
-            bad = [v for tv in series if tv not in good for v in tv[1:]]
-            log(f"pillows: {header[col]} ignored {len(bad)} implausible reading(s), e.g. {bad[-1]:.0f} cm")
+                if 0 <= v <= 1000:
+                    series.append((datetime.strptime(r[0][:16], "%Y-%m-%d %H:%M"), v))
+        if series:
+            all_series[header[col]] = series
+
+    try:
+        coords = _station_coords()
+    except Exception as e:  # noqa: BLE001
+        log("pillows: station locations failed, neighbour check off:", e)
+        coords = {}
+    all_series = _drop_glitches(all_series, coords)
+
+    latest = {}
+    for name, good in all_series.items():
         if not good:
             continue
         t, depth = good[-1]
@@ -881,7 +949,7 @@ def fetch_pillows():
             cutoff = t - timedelta(hours=hrs)
             prev = next((v for pt, v in reversed(good) if pt <= cutoff), None)
             entry[key] = round(depth - prev) if prev is not None else None
-        latest[header[col]] = entry
+        latest[name] = entry
     log(f"pillows: {len(latest)} stations, newest row {body[-1][0] if body else 'none'}")
     if os.environ.get("DEBUG"):
         for k, v in latest.items():
