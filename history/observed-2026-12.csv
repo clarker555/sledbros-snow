@@ -153,7 +153,7 @@ slot,logged,location,kind,depth_cm,depth_source,depth_time,chg24_cm,min_hs_cm,mi
 2026-12-09T09:00,2026-12-09T16:53Z,edson,prairie,,,,,,,0.1
 2026-12-10T00:00,2026-12-10T06:55Z,valemount,sled,104,Avg of Azure River & Mount Cook,2026-12-10 05:00,9,,,5.4
 2026-12-10T00:00,2026-12-10T06:55Z,blueriver,sled,96,Mount Cook,2026-12-10 05:00,9,,,4.5
-2026-12-10T00:00,2026-12-10T06:55Z,mcbride,sled,423,McBride Upper,2026-12-10 05:00,0,,,1.8
+2026-12-10T00:00,2026-12-10T06:55Z,mcbride,sled,,McBride Upper (sensor glitch 423 removed),2026-12-10 05:00,,,,1.8
 2026-12-10T00:00,2026-12-10T06:55Z,golden,sled,68,Kicking Horse (Dogtooth plot),2026-12-10 00:00,4,114,2026-12-05,1.9
 2026-12-10T00:00,2026-12-10T06:55Z,revelstoke,sled,104,Revelstoke Mountain Resort,2026-12-10 06:55,,,,9.9
 2026-12-10T00:00,2026-12-10T06:55Z,sicamous,sled,89,Enderby,2026-12-10 05:00,5,80,2026-12-05,3.6
