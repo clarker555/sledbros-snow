@@ -906,7 +906,9 @@ def _drop_glitches(all_series, coords):
             log(f"pillows: {name} big change {dev:+.0f} cm confirmed by {confirmed_by}")
             out[name] = ser
         else:
-            log(f"pillows: {name} held back {len(bad)} out-of-line reading(s), latest {bad[-1][1]:.0f} cm "
+            now_held = abs(dev) > tol
+            log(f"pillows: {name} {'HOLDING latest ' + format(ser[-1][1], '.0f') + ' cm' if now_held else 'latest ok'}, "
+                f"dropped {len(bad)} out-of-line reading(s) this week, e.g. {bad[-1][1]:.0f} cm at {bad[-1][0]:%m-%d %H:%M} "
                 f"(week median {med:.0f} cm, {'no neighbour agrees' if here else 'no station locations'})")
             out[name] = [(t, v) for t, v in ser if abs(v - med) <= tol]
     return out
@@ -930,7 +932,11 @@ def fetch_pillows():
                 if 0 <= v <= 1000:
                     series.append((datetime.strptime(r[0][:16], "%Y-%m-%d %H:%M"), v))
         if series:
-            all_series[header[col]] = series
+            # The feed holds months of data. Only the last 8 days matter (latest, 24 h and
+            # 7 day change), and older readings would otherwise count as "out of line"
+            # (early season the pack was shallower) and skew the 7 day change.
+            recent = series[-1][0] - timedelta(days=8)
+            all_series[header[col]] = [(t, v) for t, v in series if t >= recent]
 
     try:
         coords = _station_coords()

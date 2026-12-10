@@ -10,6 +10,6 @@ One page showing snow, forecasts, avalanche ratings and cams for the SledBros sl
 
 - `cloudflare/hourly-trigger.js`: optional Cloudflare Worker that starts the workflow every hour, because GitHub's own schedule often runs only every 10-14 hours on free accounts. Setup steps are at the top of the file.
 
-Snow sensor glitches: `fetch_pillows()` holds back a BC station reading that is far off that station's past-week median unless a station within 120 km saw a similar change; the last in-line reading is shown until it comes back. The Actions log says `held back` or `confirmed by` when this kicks in.
+Snow sensor glitches: `fetch_pillows()` holds back a BC station reading that is far off that station's past-week median unless a station within 120 km saw a similar change; the last in-line reading is shown until it comes back. The Actions log says `HOLDING` or `confirmed by` when this kicks in.
 
 To refresh now: Actions tab, "Update snow data and publish", Run workflow.
