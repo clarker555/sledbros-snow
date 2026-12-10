@@ -837,36 +837,51 @@ def fetch_snotel(st):
 
 
 # ---------------------------------------------------------------- snow pillows
+def _plausible(series, now_t):
+    """Drop sensor glitches: readings far from the station's own median over the past week.
+
+    The BC sensors sometimes report nonsense for a few hours (McBride Upper jumped 34 -> 423 cm
+    on 2026-12-10 while every station nearby moved 0-3 cm). A real storm can't move the median
+    of a week of hourly readings by more than ~100 cm, so anything further off is ignored.
+    """
+    week = [v for t, v in series if t >= now_t - timedelta(days=7) and 0 <= v <= 1000]
+    if not week:
+        return []
+    med = sorted(week)[len(week) // 2]
+    tol = max(100.0, med)
+    return [(t, v) for t, v in series if 0 <= v <= 1000 and abs(v - med) <= tol]
+
+
 def fetch_pillows():
-    """BC River Forecast Centre automated snow depth (cm). Latest value per station."""
+    """BC River Forecast Centre automated snow depth (cm). Latest plausible value per station."""
     raw = get("https://www.env.gov.bc.ca/wsd/data_searches/snow/asws/data/SD.csv", timeout=60).decode("utf-8", "replace")
     rows = list(csv.reader(io.StringIO(raw)))
     header, body = rows[0], rows[1:]
     latest = {}
 
-    def val_at_or_before(col, cutoff):
-        for r in reversed(body):
-            if r[0] <= cutoff and col < len(r) and r[col].strip():
-                try:
-                    return float(r[col])
-                except ValueError:
-                    return None
-        return None
-
     for col in range(1, len(header)):
-        for r in reversed(body):
+        series = []
+        for r in body:
             if col < len(r) and r[col].strip():
                 try:
-                    depth = float(r[col])
+                    series.append((datetime.strptime(r[0][:16], "%Y-%m-%d %H:%M"), float(r[col])))
                 except ValueError:
-                    break
-                t = datetime.strptime(r[0][:16], "%Y-%m-%d %H:%M")
-                entry = {"depth": round(depth), "time": r[0]}
-                for key, hrs in (("chg24", 24), ("chg7d", 168)):
-                    prev = val_at_or_before(col, (t - timedelta(hours=hrs)).strftime("%Y-%m-%d %H:%M"))
-                    entry[key] = round(depth - prev) if prev is not None else None
-                latest[header[col]] = entry
-                break
+                    continue
+        if not series:
+            continue
+        good = _plausible(series, series[-1][0])
+        if len(good) < len(series):
+            bad = [v for tv in series if tv not in good for v in tv[1:]]
+            log(f"pillows: {header[col]} ignored {len(bad)} implausible reading(s), e.g. {bad[-1]:.0f} cm")
+        if not good:
+            continue
+        t, depth = good[-1]
+        entry = {"depth": round(depth), "time": t.strftime("%Y-%m-%d %H:%M")}
+        for key, hrs in (("chg24", 24), ("chg7d", 168)):
+            cutoff = t - timedelta(hours=hrs)
+            prev = next((v for pt, v in reversed(good) if pt <= cutoff), None)
+            entry[key] = round(depth - prev) if prev is not None else None
+        latest[header[col]] = entry
     log(f"pillows: {len(latest)} stations, newest row {body[-1][0] if body else 'none'}")
     if os.environ.get("DEBUG"):
         for k, v in latest.items():
