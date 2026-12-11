@@ -34,7 +34,7 @@ html,body{margin:0;background:var(--black);color:var(--text);font:15px/1.45 Inte
 a{color:var(--gold)}
 button{font:inherit;color:inherit}
 .wrap{max-width:1100px;margin:0 auto;padding:0 16px 48px}
-header{position:sticky;top:0;z-index:5;background:rgba(11,11,11,.94);backdrop-filter:blur(6px);border-bottom:2px solid var(--blue)}
+header{position:sticky;top:0;z-index:1000;background:rgba(11,11,11,.94);backdrop-filter:blur(6px);border-bottom:2px solid var(--blue)}
 .hbar{max-width:1100px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:12px}
 .hbar img{height:46px;width:auto}
 .hbar .upd{margin-left:auto;color:var(--muted);font-size:12px;text-align:right}
@@ -168,9 +168,13 @@ h2::before{content:"";width:6px;height:22px;background:var(--blue);display:inlin
 .cw+.cw{margin-top:18px}
 @media (min-width:900px){ .cw,#radar,#all{scroll-margin-top:12px} }
 #radar,#all{scroll-margin-top:178px}
-.radar{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--blue);border-radius:12px;overflow:hidden}
+.radar{isolation:isolate;position:relative;z-index:0;background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--blue);border-radius:12px;overflow:hidden}
 #rmap{height:min(62vh,520px);min-height:320px;background:#0e0e0e}
-.rbar{display:flex;align-items:center;gap:8px;padding:8px 10px;flex-wrap:wrap;border-top:1px solid var(--line)}
+.rslide{display:flex;align-items:center;gap:8px;padding:10px 10px 0;border-top:1px solid var(--line)}
+.rslide input{flex:1;accent-color:var(--blue);height:28px;cursor:pointer}
+.rslide button{background:none;border:1px solid var(--line);color:var(--text);border-radius:8px;width:34px;height:30px;cursor:pointer;font-size:11px}
+.rslide button:hover{border-color:var(--gold);color:var(--gold)}
+.rbar{display:flex;align-items:center;gap:8px;padding:8px 10px;flex-wrap:wrap}
 .rbar #rplay{background:var(--blue);border:0;color:#fff;border-radius:999px;width:34px;height:30px;cursor:pointer;font-size:12px}
 .rbar #rtime{font:600 13px Inter;color:var(--text);min-width:120px}
 .rjump{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
@@ -473,8 +477,9 @@ const VIEWS = {
 
 function radarHtml(){
   return `<section id="radar"><h2>Radar</h2>
-    <p class="sub">The last 70 minutes from Environment Canada, playing on a loop. Rain and snow have their own colours (key below). Shaded areas are outside radar range.</p>
+    <p class="sub">The last 70 minutes from Environment Canada, playing on a loop. Drag the slider to step through it yourself. Rain and snow have their own colours (key below). Shaded areas are outside radar range.</p>
     <div class="radar"><div id="rmap"></div>
+      <div class="rslide"><button id="rback" aria-label="Back one frame">◀</button><input id="rrange" type="range" min="0" max="${FRAMES - 1}" value="${FRAMES - 1}" step="1" aria-label="Radar time"><button id="rfwd" aria-label="Forward one frame">▶</button></div>
       <div class="rbar"><button id="rplay" aria-label="Pause">❚❚</button><span id="rtime">Loading radar…</span>
         <span class="rjump"><button data-j="edm">Edmonton</button><button data-j="west">Hwy 16</button><button data-j="south">QE2</button><button data-j="bc">BC</button></span></div>
       <details class="rkey"><summary>Colour key</summary><div class="rkeys">
@@ -531,10 +536,11 @@ function radarLoad(){
 function show(i){
   R.frames.forEach((f, j) => f.os.forEach(o => o.setOpacity(j === i ? .85 : 0)));
   R.i = i;
+  const rr = document.getElementById('rrange'); if (rr) rr.value = i;
   const f = R.frames[i];
   if (f) document.getElementById('rtime').textContent =
     new Date(f.t).toLocaleTimeString('en-CA', {hour: 'numeric', minute: '2-digit', timeZone: 'America/Edmonton'}) +
-    (i === R.frames.length - 1 ? ' · latest' : '') + ` (${R.frames.filter(x => x.ok).length}/${R.frames.length})`;
+    (i === R.frames.length - 1 ? ' · latest' : ` · ${Math.round((Date.parse(R.frames[R.frames.length - 1].t) - Date.parse(f.t)) / 6e4)} min earlier`);
 }
 
 function tick(){
@@ -563,7 +569,13 @@ async function initRadar(){
   m.on('moveend', () => { clearTimeout(t); t = setTimeout(radarLoad, 350); });
   document.querySelectorAll('[data-j]').forEach(b => b.onclick = () => { const v = VIEWS[b.dataset.j]; v.b ? m.fitBounds(v.b) : m.setView(v.c, v.z); });
   const pb = document.getElementById('rplay');
-  pb.onclick = () => { R.playing = !R.playing; pb.textContent = R.playing ? '❚❚' : '▶'; pb.setAttribute('aria-label', R.playing ? 'Pause' : 'Play'); };
+  const setPlay = on => { R.playing = on; pb.textContent = on ? '❚❚' : '▶'; pb.setAttribute('aria-label', on ? 'Pause' : 'Play'); };
+  pb.onclick = () => setPlay(!R.playing);
+  // time slider: moving it (or the arrows) pauses the loop on that frame; play resumes
+  const seek = i => { if (!R.frames.length) return; setPlay(false); R.hold = 0; show(Math.max(0, Math.min(R.frames.length - 1, i))); };
+  document.getElementById('rrange').oninput = e => seek(+e.target.value);
+  document.getElementById('rback').onclick = () => seek(R.i - 1);
+  document.getElementById('rfwd').onclick = () => seek(R.i + 1);
   if ('IntersectionObserver' in window) new IntersectionObserver(es => { R.visible = es[0].isIntersecting; }).observe(el);
   R.times = await radarTimes();
   radarLoad();
