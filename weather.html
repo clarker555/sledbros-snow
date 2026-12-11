@@ -17,6 +17,8 @@
 <meta property="og:description" content="Hourly, 3-hour and 7-day forecasts, wind chill and warnings for home and the hills.">
 <meta name="theme-color" content="#0B0B0B">
 <link rel="icon" href="logo.svg">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
@@ -162,6 +164,27 @@ h2::before{content:"";width:6px;height:22px;background:var(--blue);display:inlin
 .err{color:#ffb3b3}
 .note2{color:var(--muted);font-size:12px;margin-top:24px;border-top:1px solid var(--line);padding-top:12px}
 .loading{padding:60px 0;text-align:center;color:var(--muted)}
+.cw{scroll-margin-top:178px}
+.cw+.cw{margin-top:18px}
+@media (min-width:900px){ .cw,#radar,#all{scroll-margin-top:12px} }
+#radar,#all{scroll-margin-top:178px}
+.radar{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--blue);border-radius:12px;overflow:hidden}
+#rmap{height:min(62vh,520px);min-height:320px;background:#0e0e0e}
+.rbar{display:flex;align-items:center;gap:8px;padding:8px 10px;flex-wrap:wrap;border-top:1px solid var(--line)}
+.rbar #rplay{background:var(--blue);border:0;color:#fff;border-radius:999px;width:34px;height:30px;cursor:pointer;font-size:12px}
+.rbar #rtime{font:600 13px Inter;color:var(--text);min-width:120px}
+.rjump{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.rjump button{background:none;border:1px solid var(--line);border-radius:999px;padding:5px 10px;font:600 12px Inter;color:var(--text);cursor:pointer}
+.rjump button:hover{border-color:var(--gold);color:var(--gold)}
+.rkey{padding:0 10px 10px;font-size:12px;color:var(--muted)}
+.rkey summary{cursor:pointer}
+.rkeys{display:flex;gap:16px;flex-wrap:wrap;margin-top:8px}
+.rkeys figure{margin:0;background:#fff;border-radius:6px;padding:6px}
+.rkeys figcaption{color:#111;font-weight:600;font-size:11px;margin-bottom:4px}
+.rkeys img{display:block;max-height:240px}
+.leaflet-container{font:12px Inter,system-ui,sans-serif}
+.leaflet-control-attribution{background:rgba(0,0,0,.6)!important;color:#aaa!important}
+.leaflet-control-attribution a{color:#ccc!important}
 @media (min-width:900px){ .cols{display:grid;grid-template-columns:1fr 1fr;gap:0 18px} .cols>div{min-width:0} }
 </style>
 </head>
@@ -296,7 +319,7 @@ function week(days, tz){
       <div class="hl">${deg(d.tmax)}<span>${deg(d.tmin)}</span></div></div>`; }).join('')}</div>`;
 }
 
-let STATE = {place: null, step: 1, openArea: null};
+let STEP = {}, OPEN = {};
 let DATA = null;
 
 function areaRows(P){
@@ -307,8 +330,8 @@ function areaRows(P){
     const fut = a.days.filter(d => d.date >= t);
     const s24 = a.hourly ? slots(a.hourly, 1, 24).reduce((s, x) => s + (x.snow || 0), 0) : null;
     const s3 = fut.slice(0, 3).reduce((s, d) => s + (d.snow || 0), 0);
-    const open = STATE.openArea === k;
-    return `<div class="ar ${open ? 'open' : ''}" data-area="${k}" role="button" tabindex="0" aria-expanded="${open}">
+    const open = OPEN[P.id] === k;
+    return `<div class="ar ${open ? 'open' : ''}" data-area="${k}" data-place="${esc(P.id)}" role="button" tabindex="0" aria-expanded="${open}">
       <span class="an">${esc(a.name)}${a.approx ? '<sup title="Approximate location">~</sup>' : ''}<small>${a.kind === 'ski' ? 'Ski hill · ' : ''}${a.elev} m · ${wx(today.code)[0]} ${deg(today.tmax)} / ${deg(today.tmin)}</small></span>
       <span class="${s24 >= 10 ? 'g' : ''}">${s24 == null ? '–' : Math.round(s24)}</span>
       <span class="${s3 >= 20 ? 'g' : ''}">${Math.round(s3)}</span>
@@ -324,6 +347,7 @@ function areaRows(P){
 
 function card(P){
   const h = P.hourly;
+  const step = STEP[P.id] || 1;
   if (!h) return `<div class="card"><div class="chead"><h3>${esc(P.name)}</h3></div><div class="obs err">Forecast unavailable right now.</div></div>`;
   const i = nowIndex(h);
   const [ic, txt] = wx(h.code[i], h.day[i]);
@@ -349,10 +373,10 @@ function card(P){
       <div class="stat"><b class="${(d.snow || 0) >= 5 ? 'hi' : ''}">${(d.snow || 0) >= 0.5 ? Math.round(d.snow) + '<small style="font-size:13px"> cm</small>' : (d.rain || 0) >= 0.5 ? Math.round(d.rain) + '<small style="font-size:13px"> mm</small>' : '0'}</b><span>${(d.snow || 0) >= 0.5 ? 'Snow today' : (d.rain || 0) >= 0.5 ? 'Rain today' : 'Precip'}</span></div>
     </div>
     <div class="cols"><div>
-      <div class="shead"><h4>${STATE.step === 1 ? 'Next 24 hours' : 'Next 3 days'}</h4>
-        <div class="seg"><button data-step="1" class="${STATE.step === 1 ? 'on' : ''}">Hourly</button><button data-step="3" class="${STATE.step === 3 ? 'on' : ''}">Every 3 hrs</button></div></div>
-      ${strip(h, P.tz, STATE.step)}
-      <div class="legend">°C · <span style="color:#8cc0ff">chance of rain or snow</span> · <span style="color:var(--gold)">snow cm</span> / rain mm · wind km/h (g = gusts)${STATE.step === 3 ? ' · totals for each 3 hours' : ''}${h.feel.some(x => x != null) ? ' · WC = wind chill' : ''}</div>
+      <div class="shead"><h4>${step === 1 ? 'Next 24 hours' : 'Next 3 days'}</h4>
+        <div class="seg"><button data-step="1" data-place="${esc(P.id)}" class="${step === 1 ? 'on' : ''}">Hourly</button><button data-step="3" data-place="${esc(P.id)}" class="${step === 3 ? 'on' : ''}">Every 3 hrs</button></div></div>
+      ${strip(h, P.tz, step)}
+      <div class="legend">°C · <span style="color:#8cc0ff">chance of rain or snow</span> · <span style="color:var(--gold)">snow cm</span> / rain mm · wind km/h (g = gusts)${step === 3 ? ' · totals for each 3 hours' : ''}${h.feel.some(x => x != null) ? ' · WC = wind chill' : ''}</div>
       ${areaRows(P)}
     </div><div>
       <div class="shead"><h4>7 days</h4></div>
@@ -369,7 +393,7 @@ function allTable(){
       const t = localDate(Date.now() / 1000, P.tz);
       const d = P.days.find(x => x.date === t) || {};
       const h = P.hourly; const i = h ? nowIndex(h) : 0;
-      return `<tr class="pl ${P.id === STATE.place ? 'sel' : ''}" data-place="${esc(P.id)}">
+      return `<tr class="pl" data-place="${esc(P.id)}">
         <td>${esc(P.name)}${(P.alerts || []).length ? ' <span class="al" title="Weather alert">⚠</span>' : ''}</td>
         <td class="hide-s">${h ? deg(h.temp[i]) : '–'}</td>
         <td class="ic">${wx(d.code)[0]}</td>
@@ -383,22 +407,42 @@ function allTable(){
 function picker(){
   return DATA.groups.map(([g, label]) => {
     const ps = DATA.places.filter(p => p.group === g);
-    return `<span class="gl">${esc(label)}</span>` + ps.map(P => `<button data-place="${esc(P.id)}" class="${P.id === STATE.place ? 'on' : ''}">${esc(P.name.replace("Edmonton Int'l Airport", 'Edmonton Airport'))}${(P.alerts || []).length ? '<span class="al">⚠</span>' : ''}</button>`).join('');
+    return `<span class="gl">${esc(label)}</span>` + ps.map(P => `<button data-go="${esc(P.id)}">${esc(P.name.replace("Edmonton Int'l Airport", 'Edmonton Airport'))}${(P.alerts || []).length ? '<span class="al">⚠</span>' : ''}</button>`).join('');
   }).join('');
 }
 
+function goTo(id){
+  const el = document.getElementById(id); if (!el) return;
+  history.replaceState(null, '', '#' + id);
+  el.scrollIntoView({behavior: 'smooth', block: 'start'});
+}
+
+function renderCard(id){
+  const P = DATA.places.find(p => p.id === id);
+  const el = document.getElementById(id);
+  if (!P || !el) return;
+  el.innerHTML = card(P);
+  el.querySelectorAll('[data-step]').forEach(b => b.onclick = () => { STEP[id] = +b.dataset.step; renderCard(id); });
+  el.querySelectorAll('.ar[data-area]').forEach(r => { const go = () => { const k = +r.dataset.area; OPEN[id] = OPEN[id] === k ? null : k; renderCard(id); };
+    r.onclick = go; r.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }; });
+}
+
 function render(){
-  const P = DATA.places.find(p => p.id === STATE.place) || DATA.places[0];
-  STATE.place = P.id;
   const app = document.getElementById('app');
   const pk = document.getElementById('picker');
-  const scrollX = pk.scrollLeft || 0;
   pk.innerHTML = picker();
+  const home = DATA.places.find(p => p.id === 'blatchford') || DATA.places[0];
+  const groupCards = DATA.groups.filter(([g]) => g !== home.group).map(([g, label]) => {
+    const ps = DATA.places.filter(p => p.group === g);
+    return ps.length ? `<section><h2>${esc(label)}</h2>${ps.map(P => `<div class="cw" id="${esc(P.id)}"></div>`).join('')}</section>` : '';
+  }).join('');
   app.innerHTML = `
-    <div id="card">${card(P)}</div>
-    <section><h2>All stations today</h2><p class="sub">Heading west on Hwy 16 or south on the QE2, in the order you'd reach them. Tap one to see its forecast.</p>${allTable()}</section>
+    <div class="cw" id="${esc(home.id)}"></div>
+    ${radarHtml()}
+    <section id="all"><h2>All stations today</h2><p class="sub">Heading west on Hwy 16 or south on the QE2, in the order you'd reach them. Tap one to jump to its forecast.</p>${allTable()}</section>
+    ${groupCards}
     ${(DATA.errors || []).length ? `<p class="note2 err">Some sources didn't respond on the last update (${DATA.errors.length}).</p>` : ''}
-    <p class="disc">Forecasts from Open-Meteo (mostly Environment Canada's GEM models). Warnings and station readings from Environment and Climate Change Canada. Updated every hour. Wind chill and humidex follow Environment Canada's formulas and only show when they make a real difference. Weather info may be delayed or wrong; check the official forecast before you head out.</p>
+    <p class="disc">Forecasts from Open-Meteo (mostly Environment Canada's GEM models). Warnings, station readings and radar from Environment and Climate Change Canada. Map © OpenStreetMap contributors © CARTO. Updated every hour; radar updates every 6 minutes. Wind chill and humidex follow Environment Canada's formulas and only show when they make a real difference. Weather info may be delayed or wrong; check the official forecast before you head out.</p>
     <footer class="credit">
       <img src="eric-clark-realtor.jpg" alt="Eric Clark, REALTOR®, MaxWell Progressive" width="216" height="76">
       <div class="ctext">
@@ -408,15 +452,120 @@ function render(){
         <div class="ccontact"><a href="tel:+17809373410">780.937.3410</a><a href="mailto:info@ericclark.ca">info@ericclark.ca</a></div>
       </div>
     </footer>`;
-  pk.scrollLeft = scrollX;
-  const sel = pk.querySelector('button.on');
-  if (sel && !scrollX && pk.scrollWidth > pk.clientWidth) pk.scrollLeft = Math.max(0, sel.offsetLeft - pk.offsetLeft - 60);
-  const pick = id => { STATE.place = id; STATE.openArea = null; history.replaceState(null, '', '#' + id); render(); };
-  pk.querySelectorAll('button').forEach(b => b.onclick = () => pick(b.dataset.place));
-  app.querySelectorAll('tr.pl').forEach(r => r.onclick = () => { pick(r.dataset.place); window.scrollTo({top: 0, behavior: 'smooth'}); });
-  app.querySelectorAll('[data-step]').forEach(b => b.onclick = () => { STATE.step = +b.dataset.step; render(); });
-  app.querySelectorAll('.ar[data-area]').forEach(r => { const go = () => { const k = +r.dataset.area; STATE.openArea = STATE.openArea === k ? null : k; render(); };
-    r.onclick = go; r.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }; });
+  DATA.places.forEach(P => renderCard(P.id));
+  pk.querySelectorAll('[data-go]').forEach(b => b.onclick = () => goTo(b.dataset.go));
+  app.querySelectorAll('tr.pl').forEach(r => r.onclick = () => goTo(r.dataset.place));
+  initRadar();
+}
+
+/* ---------- Radar (Environment Canada MSC GeoMet, looping) ---------- */
+const GEO = 'https://geo.weather.gc.ca/geomet';
+const RLAYERS = 'RADAR_1KM_RRAI,RADAR_1KM_RSNO';
+const FRAMES = 15, STEP_MS = 6 * 60e3;
+const R = {map: null, times: [], frames: [], cover: null, i: 0, timer: null, playing: true, visible: true, hold: 0, gen: 0};
+const VIEWS = {
+  edm: {c: [53.55, -113.55], z: 8},
+  west: {b: [[52.3, -119.6], [54.3, -113.2]]},
+  south: {b: [[50.9, -114.6], [53.7, -113.1]]},
+  bc: {b: [[49.9, -123.3], [53.4, -116.6]]},
+};
+
+function radarHtml(){
+  return `<section id="radar"><h2>Radar</h2>
+    <p class="sub">The last 90 minutes from Environment Canada, playing on a loop. Rain and snow have their own colours (key below). Shaded areas are outside radar range.</p>
+    <div class="radar"><div id="rmap"></div>
+      <div class="rbar"><button id="rplay" aria-label="Pause">❚❚</button><span id="rtime">Loading radar…</span>
+        <span class="rjump"><button data-j="edm">Edmonton</button><button data-j="west">Hwy 16</button><button data-j="south">QE2</button><button data-j="bc">BC</button></span></div>
+      <details class="rkey"><summary>Colour key</summary><div class="rkeys">
+        <figure><figcaption>Rain (mm/h)</figcaption><img loading="lazy" alt="Rain colour key" src="${GEO}?version=1.3.0&service=WMS&request=GetLegendGraphic&sld_version=1.1.0&layer=RADAR_1KM_RRAI&format=image/png"></figure>
+        <figure><figcaption>Snow (cm/h)</figcaption><img loading="lazy" alt="Snow colour key" src="${GEO}?version=1.3.0&service=WMS&request=GetLegendGraphic&sld_version=1.1.0&layer=RADAR_1KM_RSNO&format=image/png"></figure>
+      </div></details>
+    </div></section>`;
+}
+
+async function radarTimes(){
+  // Latest frame time from the layer's WMS capabilities; fall back to the clock.
+  let end = null;
+  try {
+    const ends = await Promise.all(['RADAR_1KM_RRAI', 'RADAR_1KM_RSNO'].map(async l => {
+      const r = await fetch(`${GEO}?service=WMS&version=1.3.0&request=GetCapabilities&layer=${l}&t=${Math.floor(Date.now() / 6e4)}`);
+      const x = await r.text();
+      const m = x.match(/<Dimension[^>]*name="time"[^>]*>([^<]+)</);
+      return m ? Date.parse(m[1].trim().split(',').pop().split('/')[1]) : NaN;
+    }));
+    if (ends.every(e => !isNaN(e))) end = Math.min(...ends);
+  } catch (e) {}
+  if (!end) end = Math.floor((Date.now() - 12 * 60e3) / STEP_MS) * STEP_MS;
+  return [...Array(FRAMES).keys()].map(k => new Date(end - (FRAMES - 1 - k) * STEP_MS).toISOString().replace('.000Z', 'Z'));
+}
+
+function wmsUrl(layers, time){
+  const m = R.map, b = m.getBounds(), sz = m.getSize();
+  const sw = m.options.crs.project(b.getSouthWest()), ne = m.options.crs.project(b.getNorthEast());
+  const k = Math.min(1, 1100 / Math.max(sz.x, sz.y));
+  return `${GEO}?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&FORMAT=image/png&TRANSPARENT=TRUE&LAYERS=${layers}` +
+    `&CRS=EPSG:3857&BBOX=${sw.x.toFixed(0)},${sw.y.toFixed(0)},${ne.x.toFixed(0)},${ne.y.toFixed(0)}` +
+    `&WIDTH=${Math.round(sz.x * k)}&HEIGHT=${Math.round(sz.y * k)}${time ? '&TIME=' + time : ''}`;
+}
+
+function radarLoad(){
+  if (!R.map || !R.times.length) return;
+  const gen = ++R.gen, b = R.map.getBounds();
+  R.frames.forEach(f => R.map.removeLayer(f.o));
+  if (R.cover) R.map.removeLayer(R.cover);
+  R.cover = L.imageOverlay(wmsUrl('RADAR_COVERAGE_RRAI.INV'), b, {opacity: .35, pane: 'radar'}).addTo(R.map);
+  R.frames = R.times.map(t => {
+    const f = {t, ok: false, o: L.imageOverlay(wmsUrl(RLAYERS, t), b, {opacity: 0, pane: 'radar'})};
+    f.o.on('load', () => { if (gen === R.gen) { f.ok = true; if (!R.frames.some((x, j) => x.ok && j !== R.frames.indexOf(f))) show(R.frames.indexOf(f)); } });
+    f.o.on('error', () => { f.ok = false; });
+    f.o.addTo(R.map);
+    return f;
+  });
+}
+
+function show(i){
+  R.frames.forEach((f, j) => f.o.setOpacity(j === i ? .8 : 0));
+  R.i = i;
+  const f = R.frames[i];
+  if (f) document.getElementById('rtime').textContent =
+    new Date(f.t).toLocaleTimeString('en-CA', {hour: 'numeric', minute: '2-digit', timeZone: 'America/Edmonton'}) +
+    (i === R.frames.length - 1 ? ' · latest' : '') + ` (${R.frames.filter(x => x.ok).length}/${R.frames.length})`;
+}
+
+function tick(){
+  if (!R.playing || !R.visible || !R.frames.length) return;
+  if (R.hold > 0) { R.hold--; return; }
+  const n = R.frames.length;
+  for (let k = 1; k <= n; k++){
+    const j = (R.i + k) % n;
+    if (R.frames[j].ok){ show(j); if (j === n - 1) R.hold = 3; return; }
+  }
+}
+
+async function initRadar(){
+  const el = document.getElementById('rmap');
+  if (!el || !window.L){ if (el) el.innerHTML = '<div class="loading">Radar map could not load.</div>'; return; }
+  const m = R.map = L.map(el, {zoomControl: true, scrollWheelZoom: false, dragging: !L.Browser.mobile, tap: false, attributionControl: true})
+    .setView(VIEWS.edm.c, VIEWS.edm.z);
+  m.attributionControl.setPrefix('');
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png', {subdomains: 'abcd', maxZoom: 12, minZoom: 4,
+    attribution: '© <a href="https://www.openstreetmap.org/copyright">OSM</a> © <a href="https://carto.com/attributions">CARTO</a> · Radar © ECCC'}).addTo(m);
+  m.createPane('radar').style.zIndex = 350;
+  m.createPane('labels').style.zIndex = 450; m.getPane('labels').style.pointerEvents = 'none';
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}{r}.png', {subdomains: 'abcd', maxZoom: 12, pane: 'labels'}).addTo(m);
+  DATA.places.forEach(P => L.circleMarker([P.lat, P.lon], {radius: 5, color: '#fff', weight: 1, fillColor: '#2F7DE1', fillOpacity: 1})
+    .bindTooltip(P.name).on('click', () => goTo(P.id)).addTo(m));
+  let t = null;
+  m.on('moveend', () => { clearTimeout(t); t = setTimeout(radarLoad, 350); });
+  document.querySelectorAll('[data-j]').forEach(b => b.onclick = () => { const v = VIEWS[b.dataset.j]; v.b ? m.fitBounds(v.b) : m.setView(v.c, v.z); });
+  const pb = document.getElementById('rplay');
+  pb.onclick = () => { R.playing = !R.playing; pb.textContent = R.playing ? '❚❚' : '▶'; pb.setAttribute('aria-label', R.playing ? 'Pause' : 'Play'); };
+  if ('IntersectionObserver' in window) new IntersectionObserver(es => { R.visible = es[0].isIntersecting; }).observe(el);
+  R.times = await radarTimes();
+  radarLoad();
+  R.timer = setInterval(tick, 550);
+  // pick up new frames every 6 minutes while the page stays open
+  setInterval(async () => { R.times = await radarTimes(); radarLoad(); }, STEP_MS);
 }
 
 async function main(){
@@ -429,13 +578,11 @@ async function main(){
   }
   const up = new Date(DATA.updated);
   document.getElementById('upd').innerHTML = 'Updated<br>' + up.toLocaleString('en-CA', {weekday: 'short', hour: 'numeric', minute: '2-digit'});
-  const ids = DATA.places.map(p => p.id);
-  const fromHash = location.hash.slice(1);
-  STATE.place = ids.includes(fromHash) ? fromHash : ids.includes('blatchford') ? 'blatchford' : ids[0];
   render();
+  const id = location.hash.slice(1);
+  if (id && document.getElementById(id)) setTimeout(() => document.getElementById(id).scrollIntoView({block: 'start'}), 50);
 }
 main();
-window.addEventListener('hashchange', () => { const id = location.hash.slice(1); if (DATA && DATA.places.some(p => p.id === id) && id !== STATE.place){ STATE.place = id; STATE.openArea = null; render(); } });
 </script>
 </body>
 </html>
