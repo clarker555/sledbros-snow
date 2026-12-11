@@ -1,0 +1,4 @@
+cov.png:                PNG image data, 600 x 450, 8-bit/color RGBA, non-interlaced
+leg.png:                PNG image data, 115 x 413, 8-bit/color RGBA, non-interlaced
+map-RADAR_1KM_RRAI.png: PNG image data, 600 x 450, 8-bit/color RGBA, non-interlaced
+map-RADAR_1KM_RSNO.png: PNG image data, 600 x 450, 8-bit/color RGBA, non-interlaced

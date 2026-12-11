@@ -1,0 +1,14 @@
+HTTP/1.1 200 OK
+Date: Fri, 11 Dec 2026 17:53:41 GMT
+Server: Apache
+Strict-Transport-Security: max-age=63072000; preload
+Strict-Transport-Security: max-age=63072000; preload
+X-GeoMet-Status: 200 OK
+Cache-Control: max-age=360
+Vary: Accept-Encoding
+Access-Control-Allow-Origin: *
+Access-Control-Allow-Headers: Origin, X-Requested-With, Content-Type, Accept, Authorization
+Access-Control-Allow-Methods: POST, GET, OPTIONS
+Content-Type: text/xml; charset=UTF-8
+Transfer-Encoding: chunked
+
