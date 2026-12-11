@@ -271,7 +271,7 @@ function strip(h, tz, step, opts = {}){
       <div class="p">${s.pop != null && s.pop >= 0 ? s.pop + '%' : ''}</div>
       <div>${precipTxt(s.rain, s.snow) || '&nbsp;'}</div>
       <div class="w">${r0(s.wind)}${s.gust > (s.wind || 0) + 9 ? '<small>g' + r0(s.gust) + '</small>' : ''} ${opts.area ? '' : dirTxt(s.dir)}</div>
-      ${opts.area && s.fzl != null ? `<div title="Freezing level">FL ${(s.fzl / 1000).toFixed(1)}k</div>` : ''}
+      ${opts.area && s.fzl != null ? `<div title="Freezing level">FL ${s.fzl < 100 ? 'valley' : Math.round(s.fzl / 100) * 100 + 'm'}</div>` : ''}
     </div>`; }).join('')}</div>`;
 }
 
@@ -310,7 +310,7 @@ function areaRows(P){
       <span>${r0(today.wind)}${today.gust > (today.wind || 0) + 9 ? '<small>/' + r0(today.gust) + '</small>' : ''}</span>
       <span class="chev">${open ? '▴' : '▾'}</span></div>
       ${open ? `<div class="adrill">${strip(a.hourly, a.tz, 3, {area: true})}
-        <div class="note">Every 3 hours at ${a.elev} m. Snow in cm, wind in km/h (g = gusts), FL = freezing level in km.${today.fzl != null ? ` Freezing level today up to ${today.fzl} m.` : ''}</div></div>` : ''}`;
+        <div class="note">Every 3 hours at ${a.elev} m. Snow in cm, wind in km/h (g = gusts), FL = freezing level.${today.fzl != null ? ` Freezing level today up to ${today.fzl} m.` : ''}</div></div>` : ''}`;
   }).join('');
   return `<div class="areas"><div class="shead" style="padding:10px 0 4px"><h4>Riding areas &amp; ski hills</h4></div>
     <div class="ar h"><span>Up top</span><span>Snow 24h</span><span>Next 3d</span><span>Wind</span><span></span></div>${rows}
