@@ -557,7 +557,7 @@ async function initRadar(){
   m.createPane('radar').style.zIndex = 350;
   m.createPane('labels').style.zIndex = 450; m.getPane('labels').style.pointerEvents = 'none';
   L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}{r}.png', {subdomains: 'abcd', maxZoom: 12, pane: 'labels'}).addTo(m);
-  DATA.places.forEach(P => L.circleMarker([P.lat, P.lon], {radius: 5, color: '#fff', weight: 1, fillColor: '#2F7DE1', fillOpacity: 1})
+  DATA.places.forEach(P => L.circleMarker([P.lat, P.lon], {radius: 5, color: '#fff', weight: 1, fillColor: '#D4A72C', fillOpacity: 1})
     .bindTooltip(P.name).on('click', () => goTo(P.id)).addTo(m));
   let t = null;
   m.on('moveend', () => { clearTimeout(t); t = setTimeout(radarLoad, 350); });
