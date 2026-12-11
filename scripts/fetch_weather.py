@@ -25,32 +25,31 @@ TZ = "America/Edmonton"  # history slots use Edmonton time, like the snow histor
 # Canada weather station, so forecast and "what happened" match up.
 # zones: snow-page zone ids whose riding areas / ski hill belong to this place.
 PLACES = [
-    # --- Home (Edmonton area) ---
-    {"id": "namao", "name": "Edmonton Namao", "group": "home", "lat": 53.667, "lon": -113.467, "stn": "NAMAO", "obs_km": 12},
+    # --- Home ---
     {"id": "blatchford", "name": "Edmonton Blatchford", "group": "home", "lat": 53.573, "lon": -113.521, "stn": "BLATCHFORD", "obs_km": 8},
-    {"id": "yeg", "name": "Edmonton Int'l Airport", "group": "home", "lat": 53.310, "lon": -113.580, "stn": "INTERNATIONAL", "obs_km": 8},
-    {"id": "villeneuve", "name": "Villeneuve", "group": "home", "lat": 53.668, "lon": -113.854, "stn": "VILLENEUVE", "obs_km": 8},
-    {"id": "stonyplain", "name": "Stony Plain", "group": "home", "lat": 53.549, "lon": -114.108, "stn": "STONY PLAIN", "obs_km": 8},
-    {"id": "laclanonne", "name": "Lac La Nonne", "group": "home", "lat": 53.940, "lon": -114.310, "obs_km": 45},
-    # --- Rockies ---
-    {"id": "jasper", "name": "Jasper", "group": "rockies", "lat": 52.877, "lon": -118.080, "zones": ["marmot"]},
-    {"id": "banff", "name": "Banff", "group": "rockies", "lat": 51.178, "lon": -115.571, "zones": ["sunshine"]},
-    {"id": "lakelouise-town", "name": "Lake Louise", "group": "rockies", "lat": 51.425, "lon": -116.178, "zones": ["lakelouise"]},
-    # --- BC sledding and skiing ---
-    {"id": "valemount-town", "name": "Valemount", "group": "bc", "lat": 52.831, "lon": -119.265, "zones": ["valemount"], "obs_km": 60},
-    {"id": "blueriver-town", "name": "Blue River", "group": "bc", "lat": 52.105, "lon": -119.290, "zones": ["blueriver"]},
-    {"id": "mcbride-town", "name": "McBride", "group": "bc", "lat": 53.300, "lon": -120.168, "zones": ["mcbride"], "obs_km": 60},
-    {"id": "golden-town", "name": "Golden", "group": "bc", "lat": 51.298, "lon": -116.964, "zones": ["golden", "kickinghorse"]},
-    {"id": "revelstoke-town", "name": "Revelstoke", "group": "bc", "lat": 50.998, "lon": -118.196, "zones": ["revelstoke", "revelstoke-ski"]},
-    {"id": "sicamous-town", "name": "Sicamous", "group": "bc", "lat": 50.837, "lon": -118.977, "zones": ["sicamous"], "obs_km": 40},
-    {"id": "sunpeaks-town", "name": "Sun Peaks", "group": "bc", "lat": 50.883, "lon": -119.885, "zones": ["sunpeaks"], "obs_km": 50},
-    {"id": "whistler-town", "name": "Whistler", "group": "bc", "lat": 50.116, "lon": -122.957, "zones": ["whistler-sled", "whistler-ski"]},
-    # --- Alberta prairie riding ---
-    {"id": "swanhills-town", "name": "Swan Hills", "group": "prairie", "lat": 54.712, "lon": -115.403, "obs_km": 50},
-    {"id": "whitecourt-town", "name": "Whitecourt", "group": "prairie", "lat": 54.143, "lon": -115.686},
-    {"id": "edson-town", "name": "Edson", "group": "prairie", "lat": 53.581, "lon": -116.439},
+    # --- West: in order heading out Hwy 16 (and the branches off it) ---
+    {"id": "villeneuve", "name": "Villeneuve", "group": "west", "lat": 53.668, "lon": -113.854, "stn": "VILLENEUVE", "obs_km": 8},
+    {"id": "stonyplain", "name": "Stony Plain", "group": "west", "lat": 53.549, "lon": -114.108, "stn": "STONY PLAIN", "obs_km": 8},
+    {"id": "barrhead", "name": "Barrhead", "group": "west", "lat": 54.100, "lon": -114.450, "stn": "BARRHEAD", "obs_km": 25},
+    {"id": "whitecourt-town", "name": "Whitecourt", "group": "west", "lat": 54.143, "lon": -115.686, "stn": "WHITECOURT"},
+    {"id": "edson-town", "name": "Edson", "group": "west", "lat": 53.581, "lon": -116.439, "stn": "EDSON"},
+    {"id": "jasper", "name": "Jasper", "group": "west", "lat": 52.877, "lon": -118.080, "stn": "JASPER", "zones": ["marmot"]},
+    {"id": "valemount-town", "name": "Valemount", "group": "west", "lat": 52.831, "lon": -119.265, "zones": ["valemount"], "no_obs": True},
+    {"id": "mcbride-town", "name": "McBride", "group": "west", "lat": 53.300, "lon": -120.168, "zones": ["mcbride"], "no_obs": True},
+    {"id": "blueriver-town", "name": "Blue River", "group": "west", "lat": 52.105, "lon": -119.290, "stn": "BLUE RIVER", "zones": ["blueriver"]},
+    {"id": "sunpeaks-town", "name": "Sun Peaks", "group": "west", "lat": 50.883, "lon": -119.885, "obs_km": 10, "zones": ["sunpeaks"]},
+    {"id": "whistler-town", "name": "Whistler", "group": "west", "lat": 50.116, "lon": -122.957, "stn": "WHISTLER", "zones": ["whistler-sled", "whistler-ski"]},
+    # --- South: in order heading down the QE2, then west on Hwy 1 ---
+    {"id": "yeg", "name": "Edmonton Int'l Airport", "group": "south", "lat": 53.310, "lon": -113.580, "stn": "INTERNATIONAL", "obs_km": 8},
+    {"id": "reddeer", "name": "Red Deer Airport", "group": "south", "lat": 52.182, "lon": -113.894, "stn": "RED DEER", "obs_km": 15},
+    {"id": "yyc", "name": "Calgary Airport", "group": "south", "lat": 51.114, "lon": -114.020, "stn": "CALGARY INT", "obs_km": 10},
+    {"id": "banff", "name": "Banff", "group": "south", "lat": 51.178, "lon": -115.571, "stn": "BANFF", "zones": ["sunshine"]},
+    {"id": "lakelouise-town", "name": "Lake Louise", "group": "south", "lat": 51.425, "lon": -116.178, "stn": "LAKE LOUISE", "zones": ["lakelouise"]},
+    {"id": "golden-town", "name": "Golden", "group": "south", "lat": 51.298, "lon": -116.964, "stn": "GOLDEN", "zones": ["golden", "kickinghorse"]},
+    {"id": "revelstoke-town", "name": "Revelstoke", "group": "south", "lat": 50.998, "lon": -118.196, "obs_km": 10, "zones": ["revelstoke", "revelstoke-ski"]},
+    {"id": "salmonarm", "name": "Salmon Arm", "group": "south", "lat": 50.700, "lon": -119.290, "stn": "SALMON ARM", "obs_km": 15, "zones": ["sicamous"]},
 ]
-GROUPS = [["home", "Home"], ["rockies", "Rockies"], ["bc", "BC"], ["prairie", "Prairie"]]
+GROUPS = [["home", "Edmonton"], ["west", "West · Hwy 16"], ["south", "South · QE2"]]
 
 OM = "https://api.open-meteo.com/v1/forecast"
 EC = "https://api.weather.gc.ca/collections"
@@ -342,8 +341,6 @@ def fetch_obs(p):
         if not old or rec["time"] > old["time"]:
             best[rec["station"]] = rec
     if not best:
-        if p.get("stn"):  # named station not reporting: fall back to the nearest one
-            return fetch_obs({k: v for k, v in p.items() if k != "stn"})
         return None
     return min(best.values(), key=lambda r: r["km"])
 
@@ -444,8 +441,9 @@ def main():
         except Exception as e:  # noqa: BLE001
             errors.append(f"alerts {p['id']}: {e}")
             item["alerts"] = []
+        item["noStation"] = bool(p.get("no_obs"))
         try:
-            item["obs"] = fetch_obs(p)
+            item["obs"] = None if p.get("no_obs") else fetch_obs(p)
         except Exception as e:  # noqa: BLE001
             errors.append(f"station {p['id']}: {e}")
             item["obs"] = None
