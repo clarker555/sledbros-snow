@@ -2,6 +2,9 @@ name: Weather test (branch only, delete before merge)
 on:
   push:
     branches: ["claude/**"]
+    paths-ignore: ["test-output/**"]
+permissions:
+  contents: write
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -11,9 +14,8 @@ jobs:
         with:
           python-version: "3.12"
       - run: |
-          mkdir -p out
-          HISTORY_DIR=out/history python scripts/fetch_weather.py out/weather.json 2>&1 | tee out/log.txt
-      - uses: actions/upload-artifact@v4
-        with:
-          name: weather-test
-          path: out/
+          rm -rf test-output && mkdir -p test-output
+          HISTORY_DIR=test-output/history python scripts/fetch_weather.py test-output/weather.json 2>&1 | tee test-output/log.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add test-output && git commit -qm "weather test output" && git push -q origin HEAD:${GITHUB_REF_NAME}
