@@ -40,18 +40,20 @@ header{position:sticky;top:0;z-index:5;background:rgba(11,11,11,.94);backdrop-fi
 .tabs a{flex:1;max-width:180px;text-align:center;text-decoration:none;font:700 16px/1 Oswald,sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:10px 0;border-radius:10px;border:1px solid var(--line);color:var(--muted)}
 .tabs a.snow:hover{border-color:var(--red);color:var(--text)}
 .tabs a.on{background:var(--blue);border-color:var(--blue);color:#fff}
-h2{font:700 22px/1.1 Oswald,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--text);margin:26px 0 12px;display:flex;align-items:center;gap:10px}
+h2{font:700 22px/1.1 Oswald,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--gold);margin:26px 0 12px;display:flex;align-items:center;gap:10px}
 h2::before{content:"";width:6px;height:22px;background:var(--blue);display:inline-block}
 .sub{color:var(--muted);font-size:13px;margin:-6px 0 14px}
 
-/* place picker */
-.picker{margin:14px -16px 0;padding:0 16px 4px;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;align-items:center}
+/* place picker: same pills as the Snow tab's section links */
+.picker{max-width:1100px;margin:0 auto;padding:0 16px 8px;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;align-items:center}
 .picker::-webkit-scrollbar{display:none}
-.picker .gl{flex:none;font:600 10px Inter;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 2px 0 8px}
+.picker .gl{flex:none;font:600 10px Inter;text-transform:uppercase;letter-spacing:.08em;color:var(--gold);margin-left:6px}
 .picker .gl:first-child{margin-left:0}
-.picker button{flex:none;background:none;border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-weight:600;font-size:13px;cursor:pointer;white-space:nowrap}
+.picker button{flex:none;background:none;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font:600 13px Inter;color:var(--text);cursor:pointer;white-space:nowrap}
+.picker button:hover{border-color:var(--gold);color:var(--gold)}
 .picker button.on{background:var(--blue);border-color:var(--blue);color:#fff}
 .picker button .al{color:var(--red);margin-left:4px}
+@media (min-width:900px){ .picker{flex-wrap:wrap;overflow:visible} header{position:static} }
 
 /* alert */
 .alert{margin:14px 0 0;border-radius:10px;background:var(--red-dim);border-left:5px solid var(--red);padding:10px 12px;font-size:14px}
@@ -64,7 +66,7 @@ h2::before{content:"";width:6px;height:22px;background:var(--blue);display:inlin
 /* place card */
 .card{margin-top:14px;background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--blue);border-radius:12px;overflow:hidden}
 .chead{display:flex;align-items:baseline;gap:8px;padding:12px 14px 0;flex-wrap:wrap}
-.chead h3{margin:0;font:700 24px Oswald;letter-spacing:.03em;text-transform:uppercase}
+.chead h3{margin:0;font:700 22px Oswald;letter-spacing:.03em;text-transform:uppercase;color:var(--gold)}
 .chead .tzn{color:var(--muted);font-size:12px}
 .now{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;align-items:center;padding:8px 14px 12px}
 .now .big{display:flex;align-items:center;gap:8px}
@@ -91,7 +93,9 @@ h2::before{content:"";width:6px;height:22px;background:var(--blue);display:inlin
 .seg{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
 .seg button{background:none;border:0;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer;color:var(--muted)}
 .seg button.on{background:var(--blue);color:#fff}
-.strip{display:flex;gap:4px;overflow-x:auto;padding:0 14px 12px;scrollbar-width:thin}
+.strip{display:flex;gap:4px;overflow-x:auto;padding:0 14px 10px;scrollbar-width:thin;scrollbar-color:#3a3a3a transparent}
+.strip::-webkit-scrollbar{height:6px}.strip::-webkit-scrollbar-thumb{background:#3a3a3a;border-radius:3px}.strip::-webkit-scrollbar-track{background:transparent}
+.legend{padding:2px 14px 12px;font-size:11px;color:var(--muted)}
 .hr{flex:none;width:58px;background:var(--panel2);border-radius:8px;padding:6px 2px;text-align:center;font-size:11px;color:var(--muted)}
 .hr.nd{border-left:2px solid var(--blue)}
 .hr .tm{color:var(--text);font-weight:600}
@@ -168,6 +172,7 @@ h2::before{content:"";width:6px;height:22px;background:var(--blue);display:inlin
     <div class="upd" id="upd">Loading…</div>
   </div>
   <nav class="tabs"><a class="snow" href="./">Snow</a><a class="on" href="weather.html">Weather</a></nav>
+  <div class="picker" id="picker"></div>
 </header>
 <main class="wrap" id="app"><div class="loading">Checking the weather…</div></main>
 
@@ -326,7 +331,7 @@ function card(P){
   const d = P.days.find(x => x.date === t) || P.days[0] || {};
   const o = P.obs;
   const obsAge = o ? (Date.now() - new Date(o.time)) / 36e5 : null;
-  const obs = o && obsAge < 6 ? `<div class="obs">Station reading: <b>${deg(o.temp)}</b> at ${esc(o.station)}${o.km > 3 ? ` (${o.km} km away)` : ''}, ${new Date(o.time).toLocaleTimeString('en-CA', {hour: 'numeric', minute: '2-digit', timeZone: P.tz || undefined})}</div>` : '';
+  const obs = P.noStation ? `<div class="obs">No weather station near ${esc(P.name)}, so this is forecast only.</div>` : o && obsAge < 6 ? `<div class="obs">Station reading: <b>${deg(o.temp)}</b> at ${esc(o.station)}${o.km > 3 ? ` (${o.km} km away)` : ''}, ${new Date(o.time).toLocaleTimeString('en-CA', {hour: 'numeric', minute: '2-digit', timeZone: P.tz || undefined})}</div>` : '';
   const alerts = (P.alerts || []).map(a => `<details class="alert ${/yellow/i.test(a.colour || '') ? 'yellow' : ''}"><summary>⚠ ${esc(a.name)}<small>${a.ends ? 'until ' + new Date(a.ends).toLocaleString('en-CA', {weekday: 'short', hour: 'numeric', timeZone: P.tz || undefined}) : ''} · tap for details</small></summary><p>${esc(a.text)}</p></details>`).join('');
   const tzName = P.tz && P.tz !== 'America/Edmonton' ? `<span class="tzn">${P.tz === 'America/Vancouver' ? 'Pacific time' : esc(P.tz)}</span>` : '';
   return `${alerts}
@@ -347,7 +352,7 @@ function card(P){
       <div class="shead"><h4>${STATE.step === 1 ? 'Next 24 hours' : 'Next 3 days'}</h4>
         <div class="seg"><button data-step="1" class="${STATE.step === 1 ? 'on' : ''}">Hourly</button><button data-step="3" class="${STATE.step === 3 ? 'on' : ''}">Every 3 hrs</button></div></div>
       ${strip(h, P.tz, STATE.step)}
-      <div class="obs" style="margin-top:-6px">°C · <span style="color:#8cc0ff">chance of rain or snow</span> · <span style="color:var(--gold)">snow cm</span> / rain mm · wind km/h (g = gusts)${STATE.step === 3 ? ' · totals for each 3 hours' : ''}${h.feel.some(x => x != null) ? ' · WC = wind chill' : ''}</div>
+      <div class="legend">°C · <span style="color:#8cc0ff">chance of rain or snow</span> · <span style="color:var(--gold)">snow cm</span> / rain mm · wind km/h (g = gusts)${STATE.step === 3 ? ' · totals for each 3 hours' : ''}${h.feel.some(x => x != null) ? ' · WC = wind chill' : ''}</div>
       ${areaRows(P)}
     </div><div>
       <div class="shead"><h4>7 days</h4></div>
@@ -372,13 +377,13 @@ function allTable(){
         <td class="p">${d.pop != null ? d.pop + '%' : '–'}</td>
         <td>${(d.snow || 0) >= 0.5 ? `<span class="s">${Math.round(d.snow)} cm</span>` : (d.rain || 0) >= 0.5 ? Math.round(d.rain) + ' mm' : '–'}</td></tr>`; }).join('');
   }).join('');
-  return `<table class="tbl"><thead><tr><th>Place</th><th class="hide-s">Now</th><th></th><th>High</th><th>Low</th><th>Chance</th><th>Today</th></tr></thead><tbody>${rows}</tbody></table>`;
+  return `<table class="tbl"><thead><tr><th>Station</th><th class="hide-s">Now</th><th></th><th>High</th><th>Low</th><th>Chance</th><th>Today</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
 function picker(){
   return DATA.groups.map(([g, label]) => {
     const ps = DATA.places.filter(p => p.group === g);
-    return `<span class="gl">${esc(label)}</span>` + ps.map(P => `<button data-place="${esc(P.id)}" class="${P.id === STATE.place ? 'on' : ''}">${esc(P.name.replace("Edmonton Int'l Airport", 'YEG Airport'))}${(P.alerts || []).length ? '<span class="al">⚠</span>' : ''}</button>`).join('');
+    return `<span class="gl">${esc(label)}</span>` + ps.map(P => `<button data-place="${esc(P.id)}" class="${P.id === STATE.place ? 'on' : ''}">${esc(P.name.replace("Edmonton Int'l Airport", 'Edmonton Airport'))}${(P.alerts || []).length ? '<span class="al">⚠</span>' : ''}</button>`).join('');
   }).join('');
 }
 
@@ -386,11 +391,12 @@ function render(){
   const P = DATA.places.find(p => p.id === STATE.place) || DATA.places[0];
   STATE.place = P.id;
   const app = document.getElementById('app');
-  const scrollX = (document.querySelector('.picker') || {}).scrollLeft || 0;
+  const pk = document.getElementById('picker');
+  const scrollX = pk.scrollLeft || 0;
+  pk.innerHTML = picker();
   app.innerHTML = `
-    <div class="picker">${picker()}</div>
     <div id="card">${card(P)}</div>
-    <section><h2>All places today</h2><p class="sub">Tap a place to see its forecast.</p>${allTable()}</section>
+    <section><h2>All stations today</h2><p class="sub">Heading west on Hwy 16 or south on the QE2, in the order you'd reach them. Tap one to see its forecast.</p>${allTable()}</section>
     ${(DATA.errors || []).length ? `<p class="note2 err">Some sources didn't respond on the last update (${DATA.errors.length}).</p>` : ''}
     <p class="disc">Forecasts from Open-Meteo (mostly Environment Canada's GEM models). Warnings and station readings from Environment and Climate Change Canada. Updated every hour. Wind chill and humidex follow Environment Canada's formulas and only show when they make a real difference. Weather info may be delayed or wrong; check the official forecast before you head out.</p>
     <footer class="credit">
@@ -402,11 +408,10 @@ function render(){
         <div class="ccontact"><a href="tel:+17809373410">780.937.3410</a><a href="mailto:info@ericclark.ca">info@ericclark.ca</a></div>
       </div>
     </footer>`;
-  const pk = document.querySelector('.picker');
   pk.scrollLeft = scrollX;
   const sel = pk.querySelector('button.on');
-  if (sel && !scrollX) sel.scrollIntoView({inline: 'center', block: 'nearest'});
-  const pick = id => { STATE.place = id; STATE.openArea = null; try { localStorage.setItem('wxPlace', id); } catch (e) {} history.replaceState(null, '', '#' + id); render(); };
+  if (sel && !scrollX && pk.scrollWidth > pk.clientWidth) pk.scrollLeft = Math.max(0, sel.offsetLeft - pk.offsetLeft - 60);
+  const pick = id => { STATE.place = id; STATE.openArea = null; history.replaceState(null, '', '#' + id); render(); };
   pk.querySelectorAll('button').forEach(b => b.onclick = () => pick(b.dataset.place));
   app.querySelectorAll('tr.pl').forEach(r => r.onclick = () => { pick(r.dataset.place); window.scrollTo({top: 0, behavior: 'smooth'}); });
   app.querySelectorAll('[data-step]').forEach(b => b.onclick = () => { STATE.step = +b.dataset.step; render(); });
@@ -426,8 +431,7 @@ async function main(){
   document.getElementById('upd').innerHTML = 'Updated<br>' + up.toLocaleString('en-CA', {weekday: 'short', hour: 'numeric', minute: '2-digit'});
   const ids = DATA.places.map(p => p.id);
   const fromHash = location.hash.slice(1);
-  let saved = null; try { saved = localStorage.getItem('wxPlace'); } catch (e) {}
-  STATE.place = ids.includes(fromHash) ? fromHash : ids.includes(saved) ? saved : ids[0];
+  STATE.place = ids.includes(fromHash) ? fromHash : ids.includes('blatchford') ? 'blatchford' : ids[0];
   render();
 }
 main();
