@@ -26,20 +26,20 @@ TZ = "America/Edmonton"  # history slots use Edmonton time, like the snow histor
 # zones: snow-page zone ids whose riding areas / ski hill belong to this place.
 PLACES = [
     # --- Home (Edmonton area) ---
-    {"id": "namao", "name": "Edmonton Namao", "group": "home", "lat": 53.667, "lon": -113.467},
-    {"id": "blatchford", "name": "Edmonton Blatchford", "group": "home", "lat": 53.573, "lon": -113.521},
-    {"id": "yeg", "name": "Edmonton Int'l Airport", "group": "home", "lat": 53.310, "lon": -113.580},
-    {"id": "villeneuve", "name": "Villeneuve", "group": "home", "lat": 53.668, "lon": -113.854},
-    {"id": "stonyplain", "name": "Stony Plain", "group": "home", "lat": 53.549, "lon": -114.108},
+    {"id": "namao", "name": "Edmonton Namao", "group": "home", "lat": 53.667, "lon": -113.467, "stn": "NAMAO", "obs_km": 12},
+    {"id": "blatchford", "name": "Edmonton Blatchford", "group": "home", "lat": 53.573, "lon": -113.521, "stn": "BLATCHFORD", "obs_km": 8},
+    {"id": "yeg", "name": "Edmonton Int'l Airport", "group": "home", "lat": 53.310, "lon": -113.580, "stn": "INTERNATIONAL", "obs_km": 8},
+    {"id": "villeneuve", "name": "Villeneuve", "group": "home", "lat": 53.668, "lon": -113.854, "stn": "VILLENEUVE", "obs_km": 8},
+    {"id": "stonyplain", "name": "Stony Plain", "group": "home", "lat": 53.549, "lon": -114.108, "stn": "STONY PLAIN", "obs_km": 8},
     {"id": "laclanonne", "name": "Lac La Nonne", "group": "home", "lat": 53.940, "lon": -114.310, "obs_km": 45},
     # --- Rockies ---
     {"id": "jasper", "name": "Jasper", "group": "rockies", "lat": 52.877, "lon": -118.080, "zones": ["marmot"]},
     {"id": "banff", "name": "Banff", "group": "rockies", "lat": 51.178, "lon": -115.571, "zones": ["sunshine"]},
     {"id": "lakelouise-town", "name": "Lake Louise", "group": "rockies", "lat": 51.425, "lon": -116.178, "zones": ["lakelouise"]},
     # --- BC sledding and skiing ---
-    {"id": "valemount-town", "name": "Valemount", "group": "bc", "lat": 52.831, "lon": -119.265, "zones": ["valemount"]},
+    {"id": "valemount-town", "name": "Valemount", "group": "bc", "lat": 52.831, "lon": -119.265, "zones": ["valemount"], "obs_km": 60},
     {"id": "blueriver-town", "name": "Blue River", "group": "bc", "lat": 52.105, "lon": -119.290, "zones": ["blueriver"]},
-    {"id": "mcbride-town", "name": "McBride", "group": "bc", "lat": 53.300, "lon": -120.168, "zones": ["mcbride"]},
+    {"id": "mcbride-town", "name": "McBride", "group": "bc", "lat": 53.300, "lon": -120.168, "zones": ["mcbride"], "obs_km": 60},
     {"id": "golden-town", "name": "Golden", "group": "bc", "lat": 51.298, "lon": -116.964, "zones": ["golden", "kickinghorse"]},
     {"id": "revelstoke-town", "name": "Revelstoke", "group": "bc", "lat": 50.998, "lon": -118.196, "zones": ["revelstoke", "revelstoke-ski"]},
     {"id": "sicamous-town", "name": "Sicamous", "group": "bc", "lat": 50.837, "lon": -118.977, "zones": ["sicamous"], "obs_km": 40},
@@ -215,7 +215,9 @@ def fetch_areas(now):
         h, cut, info, by_day = _hourly(d, AREA_VARS, now)
         n = len(h["time"])
         g = lambda v: h.get(v) or [None] * n  # noqa: E731
-        rain = [_sum([x, y]) for x, y in zip(g("rain"), g("showers"))]
+        # rain only counts above freezing at the area's own elevation (the models' rain isn't height-adjusted)
+        rain = [(_sum([x, y]) or 0) if (t or 0) > 0.5 else 0
+                for x, y, t in zip(g("rain"), g("showers"), g("temperature_2m"))]
         hourly = {
             "t0": info["t0"],
             "temp": [_r(x, 1) for x in g("temperature_2m")[cut]],
@@ -305,7 +307,7 @@ def fetch_obs(p):
     """Latest real observation from the nearest Environment Canada (SWOB) station."""
     km = p.get("obs_km", 30)
     since = (datetime.now(timezone.utc) - timedelta(hours=3)).strftime("%Y-%m-%dT%H:%M:%SZ")
-    url = (f"{EC}/swob-realtime/items?f=json&limit=200&bbox={_bbox(p, km)}"
+    url = (f"{EC}/swob-realtime/items?f=json&limit=1000&bbox={_bbox(p, km)}"
            f"&datetime={since}/..")
     feats = get_json(url).get("features", [])
     if feats and not SWOB_KEYS_LOGGED:
@@ -320,7 +322,9 @@ def fetch_obs(p):
         temp = _val(pr, "air_temp")
         if not name or not when or lat is None or not isinstance(temp, float):
             continue
-        rec = {"station": str(name).title(), "km": round(_km(p["lat"], p["lon"], lat, lon), 1), "time": str(when),
+        if p.get("stn") and p["stn"] not in str(name).upper():
+            continue
+        rec = {"station": str(name).title().replace(" Cs", " CS").replace(" Aut", " AUT"), "km": round(_km(p["lat"], p["lon"], lat, lon), 1), "time": str(when),
                "temp": temp,
                "max1h": _val(pr, "max_air_temp_pst1hr"), "min1h": _val(pr, "min_air_temp_pst1hr"),
                "pcpn1h": _val(pr, "pcpn_amt_pst1hr"),
@@ -331,6 +335,8 @@ def fetch_obs(p):
         if not old or rec["time"] > old["time"]:
             best[rec["station"]] = rec
     if not best:
+        if p.get("stn"):  # named station not reporting: fall back to the nearest one
+            return fetch_obs({k: v for k, v in p.items() if k != "stn"})
         return None
     return min(best.values(), key=lambda r: r["km"])
 
