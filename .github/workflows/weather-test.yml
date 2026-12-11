@@ -1,0 +1,19 @@
+name: Weather test (branch only, delete before merge)
+on:
+  push:
+    branches: ["claude/**"]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          mkdir -p out
+          HISTORY_DIR=out/history python scripts/fetch_weather.py out/weather.json 2>&1 | tee out/log.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: weather-test
+          path: out/
