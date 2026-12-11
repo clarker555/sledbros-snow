@@ -347,6 +347,7 @@ function card(P){
       <div class="shead"><h4>${STATE.step === 1 ? 'Next 24 hours' : 'Next 3 days'}</h4>
         <div class="seg"><button data-step="1" class="${STATE.step === 1 ? 'on' : ''}">Hourly</button><button data-step="3" class="${STATE.step === 3 ? 'on' : ''}">Every 3 hrs</button></div></div>
       ${strip(h, P.tz, STATE.step)}
+      <div class="obs" style="margin-top:-6px">°C · <span style="color:#8cc0ff">chance of rain or snow</span> · <span style="color:var(--gold)">snow cm</span> / rain mm · wind km/h (g = gusts)${STATE.step === 3 ? ' · totals for each 3 hours' : ''}${h.feel.some(x => x != null) ? ' · WC = wind chill' : ''}</div>
       ${areaRows(P)}
     </div><div>
       <div class="shead"><h4>7 days</h4></div>
@@ -369,7 +370,7 @@ function allTable(){
         <td class="ic">${wx(d.code)[0]}</td>
         <td>${deg(d.tmax)}</td><td>${deg(d.tmin)}</td>
         <td class="p">${d.pop != null ? d.pop + '%' : '–'}</td>
-        <td>${precipTxt(d.rain || 0, d.snow || 0) || '–'}</td></tr>`; }).join('');
+        <td>${(d.snow || 0) >= 0.5 ? `<span class="s">${Math.round(d.snow)} cm</span>` : (d.rain || 0) >= 0.5 ? Math.round(d.rain) + ' mm' : '–'}</td></tr>`; }).join('');
   }).join('');
   return `<table class="tbl"><thead><tr><th>Place</th><th class="hide-s">Now</th><th></th><th>High</th><th>Low</th><th>Chance</th><th>Today</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
@@ -430,6 +431,7 @@ async function main(){
   render();
 }
 main();
+window.addEventListener('hashchange', () => { const id = location.hash.slice(1); if (DATA && DATA.places.some(p => p.id === id) && id !== STATE.place){ STATE.place = id; STATE.openArea = null; render(); } });
 </script>
 </body>
 </html>

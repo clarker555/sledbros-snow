@@ -133,9 +133,16 @@ def _hourly(d, variables, now):
 
 
 def _code(codes):
-    """Most significant weather code of a set (WMO codes rise with severity)."""
+    """Daily weather code: the heaviest rain/snow code if any hours have precipitation,
+    otherwise the most common sky (so one foggy hour doesn't make the whole day "fog")."""
     c = [x for x in codes if x is not None]
-    return max(c) if c else None
+    if not c:
+        return None
+    wet = [x for x in c if x >= 51]
+    if len(wet) >= 2:
+        return max(wet)
+    dry = [x for x in c if x < 51]
+    return max(set(dry), key=lambda x: (dry.count(x), x))
 
 
 def fetch_places(now):

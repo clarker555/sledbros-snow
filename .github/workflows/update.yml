@@ -29,8 +29,10 @@ jobs:
       - name: Fetch data
         run: |
           mkdir -p _site
-          cp index.html logo.svg grooming.json eric-clark-realtor.jpg _site/
+          cp index.html weather.html logo.svg grooming.json eric-clark-realtor.jpg _site/
           python scripts/fetch_data.py _site/data.json
+          # Weather tab: a failure here must never stop the snow page from publishing
+          python scripts/fetch_weather.py _site/weather.json || echo "::warning::weather fetch failed"
         env:
           AB511_KEY: ${{ secrets.AB511_KEY }}
       - name: Save snow history
