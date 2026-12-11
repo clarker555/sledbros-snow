@@ -183,6 +183,7 @@ h2::before{content:"";width:6px;height:22px;background:var(--blue);display:inlin
 .rkeys figcaption{color:#111;font-weight:600;font-size:11px;margin-bottom:4px}
 .rkeys img{display:block;max-height:240px}
 .leaflet-container{font:12px Inter,system-ui,sans-serif}
+.osm-dark{filter:invert(100%) hue-rotate(180deg) brightness(.9) contrast(.85) saturate(.6)}
 .leaflet-control-attribution{background:rgba(0,0,0,.6)!important;color:#aaa!important}
 .leaflet-control-attribution a{color:#ccc!important}
 @media (min-width:900px){ .cols{display:grid;grid-template-columns:1fr 1fr;gap:0 18px} .cols>div{min-width:0} }
@@ -442,7 +443,7 @@ function render(){
     <section id="all"><h2>All stations today</h2><p class="sub">Heading west on Hwy 16 or south on the QE2, in the order you'd reach them. Tap one to jump to its forecast.</p>${allTable()}</section>
     ${groupCards}
     ${(DATA.errors || []).length ? `<p class="note2 err">Some sources didn't respond on the last update (${DATA.errors.length}).</p>` : ''}
-    <p class="disc">Forecasts from Open-Meteo (mostly Environment Canada's GEM models). Warnings, station readings and radar from Environment and Climate Change Canada. Map © OpenStreetMap contributors © CARTO. Updated every hour; radar updates every 6 minutes. Wind chill and humidex follow Environment Canada's formulas and only show when they make a real difference. Weather info may be delayed or wrong; check the official forecast before you head out.</p>
+    <p class="disc">Forecasts from Open-Meteo (mostly Environment Canada's GEM models). Warnings, station readings and radar from Environment and Climate Change Canada. Map © OpenStreetMap contributors. Updated every hour; radar updates every 6 minutes. Wind chill and humidex follow Environment Canada's formulas and only show when they make a real difference. Weather info may be delayed or wrong; check the official forecast before you head out.</p>
     <footer class="credit">
       <img src="eric-clark-realtor.jpg" alt="Eric Clark, REALTOR®, MaxWell Progressive" width="216" height="76">
       <div class="ctext">
@@ -552,11 +553,10 @@ async function initRadar(){
   const m = R.map = L.map(el, {zoomControl: true, scrollWheelZoom: false, dragging: !L.Browser.mobile, tap: false, attributionControl: true})
     .setView(VIEWS.edm.c, VIEWS.edm.z);
   m.attributionControl.setPrefix('');
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png', {subdomains: 'abcd', maxZoom: 12, minZoom: 4,
-    attribution: '© <a href="https://www.openstreetmap.org/copyright">OSM</a> © <a href="https://carto.com/attributions">CARTO</a> · Radar © ECCC'}).addTo(m);
+  // OpenStreetMap base map (no key needed), darkened with a CSS filter to fit the page
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 12, minZoom: 4, className: 'osm-dark',
+    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · Radar © ECCC'}).addTo(m);
   m.createPane('radar').style.zIndex = 350;
-  m.createPane('labels').style.zIndex = 450; m.getPane('labels').style.pointerEvents = 'none';
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}{r}.png', {subdomains: 'abcd', maxZoom: 12, pane: 'labels'}).addTo(m);
   DATA.places.forEach(P => L.circleMarker([P.lat, P.lon], {radius: 5, color: '#fff', weight: 1, fillColor: '#D4A72C', fillOpacity: 1})
     .bindTooltip(P.name).on('click', () => goTo(P.id)).addTo(m));
   let t = null;
