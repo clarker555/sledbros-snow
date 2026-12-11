@@ -460,8 +460,8 @@ function render(){
 
 /* ---------- Radar (Environment Canada MSC GeoMet, looping) ---------- */
 const GEO = 'https://geo.weather.gc.ca/geomet';
-const RLAYERS = 'RADAR_1KM_RRAI,RADAR_1KM_RSNO';
-const FRAMES = 15, STEP_MS = 6 * 60e3;
+const RLAYERS = ['RADAR_1KM_RRAI', 'RADAR_1KM_RSNO']; // GeoMet takes one layer per image
+const FRAMES = 12, STEP_MS = 6 * 60e3;
 const R = {map: null, times: [], frames: [], cover: null, i: 0, timer: null, playing: true, visible: true, hold: 0, gen: 0};
 const VIEWS = {
   edm: {c: [53.55, -113.55], z: 8},
@@ -472,7 +472,7 @@ const VIEWS = {
 
 function radarHtml(){
   return `<section id="radar"><h2>Radar</h2>
-    <p class="sub">The last 90 minutes from Environment Canada, playing on a loop. Rain and snow have their own colours (key below). Shaded areas are outside radar range.</p>
+    <p class="sub">The last 70 minutes from Environment Canada, playing on a loop. Rain and snow have their own colours (key below). Shaded areas are outside radar range.</p>
     <div class="radar"><div id="rmap"></div>
       <div class="rbar"><button id="rplay" aria-label="Pause">❚❚</button><span id="rtime">Loading radar…</span>
         <span class="rjump"><button data-j="edm">Edmonton</button><button data-j="west">Hwy 16</button><button data-j="south">QE2</button><button data-j="bc">BC</button></span></div>
@@ -511,21 +511,24 @@ function wmsUrl(layers, time){
 function radarLoad(){
   if (!R.map || !R.times.length) return;
   const gen = ++R.gen, b = R.map.getBounds();
-  R.frames.forEach(f => R.map.removeLayer(f.o));
+  R.frames.forEach(f => f.os.forEach(o => R.map.removeLayer(o)));
   if (R.cover) R.map.removeLayer(R.cover);
   R.cover = L.imageOverlay(wmsUrl('RADAR_COVERAGE_RRAI.INV'), b, {opacity: .35, pane: 'radar'}).addTo(R.map);
   R.frames = R.times.map(t => {
-    const f = {t, ok: false, o: L.imageOverlay(wmsUrl(RLAYERS, t), b, {opacity: 0, pane: 'radar'})};
-    f.o.on('load', () => { if (gen === R.gen) { f.ok = true; if (!R.frames.some((x, j) => x.ok && j !== R.frames.indexOf(f))) show(R.frames.indexOf(f)); } });
-    f.o.on('error', () => { f.ok = false; f.bad = true;
-      if (gen === R.gen && R.frames.length && R.frames.every(x => x.bad)) document.getElementById('rtime').textContent = 'Radar unavailable right now'; });
-    f.o.addTo(R.map);
+    const f = {t, ok: false, bad: false, n: 0, os: RLAYERS.map(l => L.imageOverlay(wmsUrl(l, t), b, {opacity: 0, pane: 'radar'}))};
+    f.os.forEach(o => {
+      o.on('load', () => { if (gen !== R.gen) return; f.n++;
+        if (f.n === f.os.length){ f.ok = true; if (!R.frames.some(x => x.ok && x !== f)) show(R.frames.indexOf(f)); } });
+      o.on('error', () => { f.bad = true;
+        if (gen === R.gen && R.frames.length && R.frames.every(x => x.bad)) document.getElementById('rtime').textContent = 'Radar unavailable right now'; });
+      o.addTo(R.map);
+    });
     return f;
   });
 }
 
 function show(i){
-  R.frames.forEach((f, j) => f.o.setOpacity(j === i ? .8 : 0));
+  R.frames.forEach((f, j) => f.os.forEach(o => o.setOpacity(j === i ? .85 : 0)));
   R.i = i;
   const f = R.frames[i];
   if (f) document.getElementById('rtime').textContent =
