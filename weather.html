@@ -517,7 +517,8 @@ function radarLoad(){
   R.frames = R.times.map(t => {
     const f = {t, ok: false, o: L.imageOverlay(wmsUrl(RLAYERS, t), b, {opacity: 0, pane: 'radar'})};
     f.o.on('load', () => { if (gen === R.gen) { f.ok = true; if (!R.frames.some((x, j) => x.ok && j !== R.frames.indexOf(f))) show(R.frames.indexOf(f)); } });
-    f.o.on('error', () => { f.ok = false; });
+    f.o.on('error', () => { f.ok = false; f.bad = true;
+      if (gen === R.gen && R.frames.length && R.frames.every(x => x.bad)) document.getElementById('rtime').textContent = 'Radar unavailable right now'; });
     f.o.addTo(R.map);
     return f;
   });
