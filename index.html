@@ -35,6 +35,10 @@ header{position:sticky;top:0;z-index:5;background:rgba(11,11,11,.94);backdrop-fi
 .hbar{max-width:1100px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:12px}
 .hbar img{height:46px;width:auto}
 .hbar .upd{margin-left:auto;color:var(--muted);font-size:12px;text-align:right}
+.tabs{max-width:1100px;margin:0 auto;padding:0 16px 8px;display:flex;gap:8px}
+.tabs a{flex:1;max-width:180px;text-align:center;text-decoration:none;font:700 16px/1 Oswald,sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:10px 0;border-radius:10px;border:1px solid var(--line);color:var(--muted)}
+.tabs a.wx:hover{border-color:#2F7DE1;color:var(--text)}
+.tabs a.on{background:var(--red);border-color:var(--red);color:#fff}
 nav{max-width:1100px;margin:0 auto;padding:0 16px 8px;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
 nav a{flex:none;text-decoration:none;color:var(--text);font:600 13px Inter;padding:6px 12px;border:1px solid var(--line);border-radius:999px}
 nav a:hover{border-color:var(--gold);color:var(--gold)}
@@ -165,6 +169,7 @@ h2::before{content:"";width:6px;height:22px;background:var(--red);display:inline
     <img src="logo.svg" alt="SledBros">
     <div class="upd" id="upd">Loading…</div>
   </div>
+  <div class="tabs"><a class="on" href="./">Snow</a><a class="wx" href="weather.html">Weather</a></div>
   <nav>
     <a href="#best">Snow depth</a><a href="#sled">Sled zones</a><a href="#us">US sledding</a><a href="#ski">Ski hills</a><a href="#prairie">Alberta prairie</a>
   </nav>

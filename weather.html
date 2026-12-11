@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-HVQW9BM4KE"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-HVQW9BM4KE');
+</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SledBros Weather</title>
+<meta name="description" content="Hourly and 7-day weather for Edmonton, the Rockies, BC sled towns and their riding areas.">
+<meta property="og:title" content="SledBros Weather">
+<meta property="og:description" content="Hourly, 3-hour and 7-day forecasts, wind chill and warnings for home and the hills.">
+<meta name="theme-color" content="#0B0B0B">
+<link rel="icon" href="logo.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --black:#0B0B0B; --panel:#161616; --panel2:#1E1E1E; --line:#2C2C2C;
+  --red:#C8102E; --red-dim:#5a0d18; --gold:#D4A72C;
+  --blue:#2F7DE1; --blue-dim:#12294a;
+  --text:#F2F2F2; --muted:#A0A0A0;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--black);color:var(--text);font:15px/1.45 Inter,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+a{color:var(--gold)}
+button{font:inherit;color:inherit}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px 48px}
+header{position:sticky;top:0;z-index:5;background:rgba(11,11,11,.94);backdrop-filter:blur(6px);border-bottom:2px solid var(--blue)}
+.hbar{max-width:1100px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:12px}
+.hbar img{height:46px;width:auto}
+.hbar .upd{margin-left:auto;color:var(--muted);font-size:12px;text-align:right}
+.tabs{max-width:1100px;margin:0 auto;padding:0 16px 10px;display:flex;gap:8px}
+.tabs a{flex:1;max-width:180px;text-align:center;text-decoration:none;font:700 16px/1 Oswald,sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:10px 0;border-radius:10px;border:1px solid var(--line);color:var(--muted)}
+.tabs a.snow:hover{border-color:var(--red);color:var(--text)}
+.tabs a.on{background:var(--blue);border-color:var(--blue);color:#fff}
+h2{font:700 22px/1.1 Oswald,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--text);margin:26px 0 12px;display:flex;align-items:center;gap:10px}
+h2::before{content:"";width:6px;height:22px;background:var(--blue);display:inline-block}
+.sub{color:var(--muted);font-size:13px;margin:-6px 0 14px}
+
+/* place picker */
+.picker{margin:14px -16px 0;padding:0 16px 4px;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;align-items:center}
+.picker::-webkit-scrollbar{display:none}
+.picker .gl{flex:none;font:600 10px Inter;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 2px 0 8px}
+.picker .gl:first-child{margin-left:0}
+.picker button{flex:none;background:none;border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-weight:600;font-size:13px;cursor:pointer;white-space:nowrap}
+.picker button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.picker button .al{color:var(--red);margin-left:4px}
+
+/* alert */
+.alert{margin:14px 0 0;border-radius:10px;background:var(--red-dim);border-left:5px solid var(--red);padding:10px 12px;font-size:14px}
+.alert.yellow{background:#3d3207;border-left-color:var(--gold)}
+.alert summary{cursor:pointer;font-weight:700;list-style:none}
+.alert summary::-webkit-details-marker{display:none}
+.alert summary small{font-weight:400;color:var(--muted);margin-left:6px}
+.alert p{white-space:pre-line;font-size:13px;color:#ddd;margin:8px 0 0}
+
+/* place card */
+.card{margin-top:14px;background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--blue);border-radius:12px;overflow:hidden}
+.chead{display:flex;align-items:baseline;gap:8px;padding:12px 14px 0;flex-wrap:wrap}
+.chead h3{margin:0;font:700 24px Oswald;letter-spacing:.03em;text-transform:uppercase}
+.chead .tzn{color:var(--muted);font-size:12px}
+.now{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;align-items:center;padding:8px 14px 12px}
+.now .big{display:flex;align-items:center;gap:8px}
+.now .ico{font-size:44px;line-height:1}
+.now .tmp{font:700 56px/1 Oswald,sans-serif}
+.now .tmp small{font-size:22px;color:var(--muted)}
+.now .desc{font-size:14px}
+.now .desc b{display:block;font-size:16px}
+.now .desc span{color:var(--muted);font-size:13px}
+.feel{display:inline-block;margin-top:4px;padding:3px 8px;border-radius:6px;font-weight:700;font-size:13px;background:#3d3207;color:var(--gold)}
+.feel.cold{background:var(--red-dim);color:#ffb3b3}
+.feel.ext{background:var(--red);color:#fff}
+.obs{padding:0 14px 10px;font-size:12px;color:var(--muted)}
+.obs b{color:var(--text)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.stat{background:var(--panel);padding:8px 6px;text-align:center}
+.stat b{display:block;font:700 22px Oswald;color:var(--text)}
+.stat b.hi{color:var(--gold)}
+.stat span{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+
+/* hourly strip */
+.shead{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 6px;gap:8px}
+.shead h4{margin:0;font:700 15px Oswald;text-transform:uppercase;letter-spacing:.05em}
+.seg{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.seg button{background:none;border:0;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer;color:var(--muted)}
+.seg button.on{background:var(--blue);color:#fff}
+.strip{display:flex;gap:4px;overflow-x:auto;padding:0 14px 12px;scrollbar-width:thin}
+.hr{flex:none;width:58px;background:var(--panel2);border-radius:8px;padding:6px 2px;text-align:center;font-size:11px;color:var(--muted)}
+.hr.nd{border-left:2px solid var(--blue)}
+.hr .tm{color:var(--text);font-weight:600}
+.hr .i{font-size:20px;line-height:1.4}
+.hr .t{font:700 17px Oswald;color:var(--text)}
+.hr .fl{color:#ffb3b3;font-size:10px}
+.hr .fl.w{color:var(--gold)}
+.hr .p{color:#8cc0ff;font-weight:600}
+.hr .s{color:var(--gold);font-weight:600}
+.hr .w{white-space:nowrap}
+
+/* 7 day */
+.week{padding:0 14px 8px}
+.dr{display:grid;grid-template-columns:64px 30px 1fr 74px;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:13px}
+.dr:first-child{border-top:0}
+.dr .dn{font-weight:600}
+.dr .dn small{display:block;color:var(--muted);font-weight:400;font-size:11px}
+.dr .i{font-size:22px;text-align:center}
+.dr .mid{color:var(--muted);font-size:12px;line-height:1.35}
+.dr .mid b{color:#8cc0ff}
+.dr .mid .s{color:var(--gold);font-weight:600}
+.dr .mid .wc{color:#ffb3b3}
+.dr .hl{text-align:right;font:700 18px Oswald}
+.dr .hl span{color:var(--muted);font-size:15px;margin-left:4px}
+
+/* areas */
+.areas{border-top:1px solid var(--line);padding:4px 14px 10px}
+.ar{display:grid;grid-template-columns:1fr 58px 58px 64px 14px;gap:6px;align-items:center;padding:8px 2px;border-top:1px solid var(--line);font-size:13px;cursor:pointer}
+.ar.h{cursor:default;border-top:0;font:600 10px Inter;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding-bottom:2px}
+.ar>span:not(:first-child){text-align:right}
+.ar .an{font-weight:600;line-height:1.15}
+.ar .an small{display:block;font-weight:400;font-size:11px;color:var(--muted)}
+.ar .g{color:var(--gold);font-weight:700}
+.ar .chev{color:var(--muted);font-size:11px}
+.ar.open{background:var(--panel2);border-radius:8px}
+.adrill{padding:4px 0 10px}
+.adrill .strip{padding:6px 0 4px}
+.adrill .note{font-size:11px;color:var(--muted)}
+
+/* all places */
+.tbl{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.tbl th,.tbl td{padding:8px 8px;text-align:right;border-bottom:1px solid var(--line);font-size:14px}
+.tbl th{font:600 10px Inter;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:var(--panel2)}
+.tbl td:first-child,.tbl th:first-child{text-align:left}
+.tbl tr.gp td{background:#101010;color:var(--muted);font:600 10px Inter;text-transform:uppercase;letter-spacing:.08em;padding:6px 8px}
+.tbl tr.pl{cursor:pointer}
+.tbl tr.pl:hover td{background:var(--panel2)}
+.tbl tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--blue)}
+.tbl .ic{text-align:center;font-size:18px;padding:4px}
+.tbl .p{color:#8cc0ff}
+.tbl .s{color:var(--gold);font-weight:600}
+.tbl .al{color:var(--red);font-weight:700}
+@media (max-width:560px){ .tbl .hide-s{display:none} .tbl th,.tbl td{padding:8px 5px;font-size:13px} }
+
+.disc{font-size:11px;color:var(--muted);font-style:italic;margin:18px auto 0;text-align:center;max-width:720px}
+.credit{margin:24px 0 0;padding:16px;display:flex;align-items:center;justify-content:center;gap:20px;flex-wrap:wrap;background:#000;border:1px solid var(--line);border-radius:12px;font-size:13px;color:var(--muted)}
+.credit img{display:block;height:76px;width:auto}
+.credit .ctext{text-align:left;line-height:1.5}
+.credit .cby{text-transform:uppercase;letter-spacing:.08em;font-size:10px}
+.credit .cname{color:var(--text);font-weight:600}
+.credit .ccontact{display:flex;gap:14px;flex-wrap:wrap;margin-top:2px}
+.credit a{color:var(--gold);text-decoration:none;font-weight:600}
+@media (max-width:560px){ .credit{flex-direction:column;gap:10px} .credit .ctext{text-align:center} .credit .ccontact{justify-content:center} }
+.err{color:#ffb3b3}
+.note2{color:var(--muted);font-size:12px;margin-top:24px;border-top:1px solid var(--line);padding-top:12px}
+.loading{padding:60px 0;text-align:center;color:var(--muted)}
+@media (min-width:900px){ .cols{display:grid;grid-template-columns:1fr 1fr;gap:0 18px} .cols>div{min-width:0} }
+</style>
+</head>
+<body>
+<header>
+  <div class="hbar">
+    <a href="./"><img src="logo.svg" alt="SledBros"></a>
+    <div class="upd" id="upd">Loading…</div>
+  </div>
+  <nav class="tabs"><a class="snow" href="./">Snow</a><a class="on" href="weather.html">Weather</a></nav>
+</header>
+<main class="wrap" id="app"><div class="loading">Checking the weather…</div></main>
+
+<script>
+const DAY = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const r0 = v => v == null ? '–' : Math.round(v);
+const deg = v => v == null ? '–' : Math.round(v) + '°';
+const DIRS = ['N','NE','E','SE','S','SW','W','NW'];
+const dirTxt = d => d == null ? '' : DIRS[Math.round(d / 45) % 8];
+
+// WMO weather codes -> icon + words
+function wx(code, isDay = 1){
+  const c = code ?? -1;
+  if (c === 0) return [isDay ? '☀️' : '🌙', 'Clear'];
+  if (c === 1) return [isDay ? '🌤️' : '🌙', 'Mostly clear'];
+  if (c === 2) return [isDay ? '⛅' : '☁️', 'Partly cloudy'];
+  if (c === 3) return ['☁️', 'Cloudy'];
+  if (c === 45 || c === 48) return ['🌫️', c === 48 ? 'Freezing fog' : 'Fog'];
+  if (c >= 51 && c <= 55) return ['🌦️', 'Drizzle'];
+  if (c === 56 || c === 57) return ['🧊', 'Freezing drizzle'];
+  if (c === 61) return ['🌧️', 'Light rain'];
+  if (c === 63) return ['🌧️', 'Rain'];
+  if (c === 65) return ['🌧️', 'Heavy rain'];
+  if (c === 66 || c === 67) return ['🧊', 'Freezing rain'];
+  if (c === 71) return ['🌨️', 'Light snow'];
+  if (c === 73) return ['🌨️', 'Snow'];
+  if (c === 75) return ['❄️', 'Heavy snow'];
+  if (c === 77) return ['🌨️', 'Snow grains'];
+  if (c >= 80 && c <= 82) return ['🌦️', c === 82 ? 'Heavy showers' : 'Showers'];
+  if (c === 85) return ['🌨️', 'Snow showers'];
+  if (c === 86) return ['❄️', 'Heavy snow showers'];
+  if (c >= 95) return ['⛈️', 'Thunderstorms'];
+  return ['·', ''];
+}
+
+// Feels like: only shown when it matters (Environment Canada style)
+function feelBadge(t, f, wind){
+  if (t == null || f == null) return '';
+  if (f < t){
+    if (t > 0 || (wind ?? 0) < 10 || t - f < 3) return '';
+    const cls = f <= -40 ? 'ext' : f <= -27 ? 'cold' : '';
+    const note = f <= -40 ? ' · extreme cold' : f <= -27 ? ' · frostbite risk' : '';
+    return `<span class="feel ${cls}">Wind chill ${Math.round(f)}${note}</span>`;
+  }
+  if (t >= 20 && f - t >= 3) return `<span class="feel">Humidex ${Math.round(f)}</span>`;
+  return '';
+}
+const feelShort = (t, f, wind) => {
+  if (t == null || f == null) return '';
+  if (f < t && t <= 0 && (wind ?? 0) >= 10 && t - f >= 3) return `<div class="fl">WC ${Math.round(f)}</div>`;
+  if (f > t && t >= 20 && f - t >= 3) return `<div class="fl w">HX ${Math.round(f)}</div>`;
+  return '';
+};
+
+const hourFmt = tz => new Intl.DateTimeFormat('en-CA', {hour: 'numeric', timeZone: tz || undefined});
+const dayFmt = tz => new Intl.DateTimeFormat('en-CA', {weekday: 'short', timeZone: tz || undefined});
+const localDate = (sec, tz) => new Date(sec * 1000).toLocaleDateString('en-CA', {timeZone: tz || undefined});
+function fmtHour(sec, tz){ return hourFmt(tz).format(new Date(sec * 1000)).replace(/\s?a\.m\./, 'a').replace(/\s?p\.m\./, 'p').replace(/\s?AM/, 'a').replace(/\s?PM/, 'p'); }
+function fmtDay(date){ const t = new Date(date + 'T12:00'); return DAY[t.getDay()]; }
+function fmtMD(date){ return new Date(date + 'T12:00').toLocaleDateString('en-CA', {month: 'short', day: 'numeric'}); }
+
+// index of the current hour in an hourly block
+function nowIndex(h){ const i = Math.floor((Date.now() / 1000 - h.t0) / 3600); return Math.max(0, Math.min(i, h.temp.length - 1)); }
+
+// hourly or 3-hourly slots from an hourly block
+function slots(h, step, count){
+  const out = []; let i = nowIndex(h);
+  if (step === 3) i = i + (3 - (Math.floor((h.t0 + i * 3600) / 3600) % 3)) % 3; // line up on 3-hour marks
+  for (; out.length < count && i < h.temp.length; i += step){
+    const span = [...Array(step).keys()].map(k => i + k).filter(k => k < h.temp.length);
+    const sum = a => a ? span.reduce((s, k) => s + (a[k] || 0), 0) : null;
+    const max = a => a ? Math.max(...span.map(k => a[k] ?? -1)) : null;
+    out.push({sec: h.t0 + i * 3600, i, temp: h.temp[i], feel: h.feel ? h.feel[i] : null, code: max(h.code), day: h.day ? h.day[i] : 1,
+      pop: max(h.pop), rain: sum(h.rain), snow: sum(h.snow), wind: h.wind[i], gust: max(h.gust), dir: h.dir ? h.dir[i] : null,
+      fzl: h.fzl ? h.fzl[i] : null});
+  }
+  return out;
+}
+
+function precipTxt(rain, snow){
+  const s = [];
+  if (snow >= 0.2) s.push(`<span class="s">${snow < 1 ? '<1' : Math.round(snow)} cm</span>`);
+  if (rain >= 0.2) s.push(`${rain < 1 ? '<1' : Math.round(rain)} mm`);
+  return s.join(' ');
+}
+
+function strip(h, tz, step, opts = {}){
+  if (!h) return '<div class="strip"><div class="hr">No forecast</div></div>';
+  const list = slots(h, step, step === 1 ? 24 : 24);
+  let lastDay = null;
+  return `<div class="strip">${list.map(s => {
+    const d = localDate(s.sec, tz); const nd = lastDay && d !== lastDay; lastDay = d;
+    const [ic] = wx(s.code, s.day);
+    const tm = nd || s === list[0] ? `${dayFmt(tz).format(new Date(s.sec * 1000))} ${fmtHour(s.sec, tz)}` : fmtHour(s.sec, tz);
+    return `<div class="hr ${nd ? 'nd' : ''}">
+      <div class="tm">${s === list[0] && step === 1 ? 'Now' : tm}</div>
+      <div class="i">${ic}</div>
+      <div class="t">${deg(s.temp)}</div>
+      ${opts.area ? '' : feelShort(s.temp, s.feel, s.wind)}
+      <div class="p">${s.pop != null && s.pop >= 0 ? s.pop + '%' : ''}</div>
+      <div>${precipTxt(s.rain, s.snow) || '&nbsp;'}</div>
+      <div class="w">${r0(s.wind)}${s.gust > (s.wind || 0) + 9 ? '<small>g' + r0(s.gust) + '</small>' : ''} ${opts.area ? '' : dirTxt(s.dir)}</div>
+      ${opts.area && s.fzl != null ? `<div title="Freezing level">FL ${s.fzl < 100 ? 'valley' : Math.round(s.fzl / 100) * 100 + 'm'}</div>` : ''}
+    </div>`; }).join('')}</div>`;
+}
+
+function week(days, tz){
+  const t = localDate(Date.now() / 1000, tz);
+  return `<div class="week">${days.filter(d => d.date >= t).slice(0, 7).map(d => {
+    const [ic, txt] = wx(d.code);
+    const bits = [];
+    if (d.pop != null) bits.push(`<b>${d.pop}%</b>`);
+    const pt = precipTxt(d.rain, d.snow); if (pt) bits.push(pt);
+    bits.push(`wind ${r0(d.wind)}${d.gust > (d.wind || 0) + 9 ? ', gusts ' + r0(d.gust) : ''} km/h`);
+    const wc = d.wcmin != null && d.wcmin <= (d.tmin ?? 0) - 3 ? `<br><span class="wc">Wind chill ${d.wcmin}</span>` : '';
+    const hx = d.hxmax != null && d.hxmax >= (d.tmax ?? 99) + 3 ? `<br><span class="s">Humidex ${d.hxmax}</span>` : '';
+    return `<div class="dr"><div class="dn">${d.date === t ? 'Today' : fmtDay(d.date)}<small>${fmtMD(d.date)}</small></div>
+      <div class="i" title="${esc(txt)}">${ic}</div>
+      <div class="mid">${esc(txt)} · ${bits.join(' · ')}${wc}${hx}</div>
+      <div class="hl">${deg(d.tmax)}<span>${deg(d.tmin)}</span></div></div>`; }).join('')}</div>`;
+}
+
+let STATE = {place: null, step: 1, openArea: null};
+let DATA = null;
+
+function areaRows(P){
+  if (!(P.areas || []).length) return '';
+  const rows = P.areas.map((a, k) => {
+    const t = localDate(Date.now() / 1000, a.tz);
+    const today = a.days.find(d => d.date === t) || a.days[0] || {};
+    const fut = a.days.filter(d => d.date >= t);
+    const s24 = a.hourly ? slots(a.hourly, 1, 24).reduce((s, x) => s + (x.snow || 0), 0) : null;
+    const s3 = fut.slice(0, 3).reduce((s, d) => s + (d.snow || 0), 0);
+    const open = STATE.openArea === k;
+    return `<div class="ar ${open ? 'open' : ''}" data-area="${k}" role="button" tabindex="0" aria-expanded="${open}">
+      <span class="an">${esc(a.name)}${a.approx ? '<sup title="Approximate location">~</sup>' : ''}<small>${a.kind === 'ski' ? 'Ski hill · ' : ''}${a.elev} m · ${wx(today.code)[0]} ${deg(today.tmax)} / ${deg(today.tmin)}</small></span>
+      <span class="${s24 >= 10 ? 'g' : ''}">${s24 == null ? '–' : Math.round(s24)}</span>
+      <span class="${s3 >= 20 ? 'g' : ''}">${Math.round(s3)}</span>
+      <span>${r0(today.wind)}${today.gust > (today.wind || 0) + 9 ? '<small>/' + r0(today.gust) + '</small>' : ''}</span>
+      <span class="chev">${open ? '▴' : '▾'}</span></div>
+      ${open ? `<div class="adrill">${strip(a.hourly, a.tz, 3, {area: true})}
+        <div class="note">Every 3 hours at ${a.elev} m. Snow in cm, wind in km/h (g = gusts), FL = freezing level.${today.fzl != null ? ` Freezing level today up to ${today.fzl} m.` : ''}</div></div>` : ''}`;
+  }).join('');
+  return `<div class="areas"><div class="shead" style="padding:10px 0 4px"><h4>Riding areas &amp; ski hills</h4></div>
+    <div class="ar h"><span>Up top</span><span>Snow 24h</span><span>Next 3d</span><span>Wind</span><span></span></div>${rows}
+    <div class="adrill"><div class="note">Forecast at each area's elevation, so it's what you'd see up there, not in town. Snow in cm, wind in km/h. Tap an area for every 3 hours. <sup>~</sup> = approximate location.</div></div></div>`;
+}
+
+function card(P){
+  const h = P.hourly;
+  if (!h) return `<div class="card"><div class="chead"><h3>${esc(P.name)}</h3></div><div class="obs err">Forecast unavailable right now.</div></div>`;
+  const i = nowIndex(h);
+  const [ic, txt] = wx(h.code[i], h.day[i]);
+  const t = localDate(Date.now() / 1000, P.tz);
+  const d = P.days.find(x => x.date === t) || P.days[0] || {};
+  const o = P.obs;
+  const obsAge = o ? (Date.now() - new Date(o.time)) / 36e5 : null;
+  const obs = o && obsAge < 6 ? `<div class="obs">Station reading: <b>${deg(o.temp)}</b> at ${esc(o.station)}${o.km > 3 ? ` (${o.km} km away)` : ''}, ${new Date(o.time).toLocaleTimeString('en-CA', {hour: 'numeric', minute: '2-digit', timeZone: P.tz || undefined})}</div>` : '';
+  const alerts = (P.alerts || []).map(a => `<details class="alert ${/yellow/i.test(a.colour || '') ? 'yellow' : ''}"><summary>⚠ ${esc(a.name)}<small>${a.ends ? 'until ' + new Date(a.ends).toLocaleString('en-CA', {weekday: 'short', hour: 'numeric', timeZone: P.tz || undefined}) : ''} · tap for details</small></summary><p>${esc(a.text)}</p></details>`).join('');
+  const tzName = P.tz && P.tz !== 'America/Edmonton' ? `<span class="tzn">${P.tz === 'America/Vancouver' ? 'Pacific time' : esc(P.tz)}</span>` : '';
+  return `${alerts}
+  <div class="card">
+    <div class="chead"><h3>${esc(P.name)}</h3>${tzName}</div>
+    <div class="now">
+      <div class="big"><span class="ico">${ic}</span><span class="tmp">${deg(h.temp[i])}<small>C</small></span></div>
+      <div class="desc"><b>${esc(txt)}</b><span>Wind ${r0(h.wind[i])} km/h ${dirTxt(h.dir[i])}${h.gust[i] > (h.wind[i] || 0) + 9 ? `, gusts ${r0(h.gust[i])}` : ''}</span><br>${feelBadge(h.temp[i], h.feel[i], h.wind[i])}</div>
+    </div>
+    ${obs}
+    <div class="stats">
+      <div class="stat"><b>${deg(d.tmax)}</b><span>High</span></div>
+      <div class="stat"><b>${deg(d.tmin)}</b><span>Low</span></div>
+      <div class="stat"><b>${d.pop != null ? d.pop + '%' : '–'}</b><span>Rain/snow</span></div>
+      <div class="stat"><b class="${(d.snow || 0) >= 5 ? 'hi' : ''}">${(d.snow || 0) >= 0.5 ? Math.round(d.snow) + '<small style="font-size:13px"> cm</small>' : (d.rain || 0) >= 0.5 ? Math.round(d.rain) + '<small style="font-size:13px"> mm</small>' : '0'}</b><span>${(d.snow || 0) >= 0.5 ? 'Snow today' : (d.rain || 0) >= 0.5 ? 'Rain today' : 'Precip'}</span></div>
+    </div>
+    <div class="cols"><div>
+      <div class="shead"><h4>${STATE.step === 1 ? 'Next 24 hours' : 'Next 3 days'}</h4>
+        <div class="seg"><button data-step="1" class="${STATE.step === 1 ? 'on' : ''}">Hourly</button><button data-step="3" class="${STATE.step === 3 ? 'on' : ''}">Every 3 hrs</button></div></div>
+      ${strip(h, P.tz, STATE.step)}
+      <div class="obs" style="margin-top:-6px">°C · <span style="color:#8cc0ff">chance of rain or snow</span> · <span style="color:var(--gold)">snow cm</span> / rain mm · wind km/h (g = gusts)${STATE.step === 3 ? ' · totals for each 3 hours' : ''}${h.feel.some(x => x != null) ? ' · WC = wind chill' : ''}</div>
+      ${areaRows(P)}
+    </div><div>
+      <div class="shead"><h4>7 days</h4></div>
+      ${week(P.days, P.tz)}
+    </div></div>
+  </div>`;
+}
+
+function allTable(){
+  const rows = DATA.groups.map(([g, label]) => {
+    const ps = DATA.places.filter(p => p.group === g);
+    if (!ps.length) return '';
+    return `<tr class="gp"><td colspan="7">${esc(label)}</td></tr>` + ps.map(P => {
+      const t = localDate(Date.now() / 1000, P.tz);
+      const d = P.days.find(x => x.date === t) || {};
+      const h = P.hourly; const i = h ? nowIndex(h) : 0;
+      return `<tr class="pl ${P.id === STATE.place ? 'sel' : ''}" data-place="${esc(P.id)}">
+        <td>${esc(P.name)}${(P.alerts || []).length ? ' <span class="al" title="Weather alert">⚠</span>' : ''}</td>
+        <td class="hide-s">${h ? deg(h.temp[i]) : '–'}</td>
+        <td class="ic">${wx(d.code)[0]}</td>
+        <td>${deg(d.tmax)}</td><td>${deg(d.tmin)}</td>
+        <td class="p">${d.pop != null ? d.pop + '%' : '–'}</td>
+        <td>${(d.snow || 0) >= 0.5 ? `<span class="s">${Math.round(d.snow)} cm</span>` : (d.rain || 0) >= 0.5 ? Math.round(d.rain) + ' mm' : '–'}</td></tr>`; }).join('');
+  }).join('');
+  return `<table class="tbl"><thead><tr><th>Place</th><th class="hide-s">Now</th><th></th><th>High</th><th>Low</th><th>Chance</th><th>Today</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+function picker(){
+  return DATA.groups.map(([g, label]) => {
+    const ps = DATA.places.filter(p => p.group === g);
+    return `<span class="gl">${esc(label)}</span>` + ps.map(P => `<button data-place="${esc(P.id)}" class="${P.id === STATE.place ? 'on' : ''}">${esc(P.name.replace("Edmonton Int'l Airport", 'YEG Airport'))}${(P.alerts || []).length ? '<span class="al">⚠</span>' : ''}</button>`).join('');
+  }).join('');
+}
+
+function render(){
+  const P = DATA.places.find(p => p.id === STATE.place) || DATA.places[0];
+  STATE.place = P.id;
+  const app = document.getElementById('app');
+  const scrollX = (document.querySelector('.picker') || {}).scrollLeft || 0;
+  app.innerHTML = `
+    <div class="picker">${picker()}</div>
+    <div id="card">${card(P)}</div>
+    <section><h2>All places today</h2><p class="sub">Tap a place to see its forecast.</p>${allTable()}</section>
+    ${(DATA.errors || []).length ? `<p class="note2 err">Some sources didn't respond on the last update (${DATA.errors.length}).</p>` : ''}
+    <p class="disc">Forecasts from Open-Meteo (mostly Environment Canada's GEM models). Warnings and station readings from Environment and Climate Change Canada. Updated every hour. Wind chill and humidex follow Environment Canada's formulas and only show when they make a real difference. Weather info may be delayed or wrong; check the official forecast before you head out.</p>
+    <footer class="credit">
+      <img src="eric-clark-realtor.jpg" alt="Eric Clark, REALTOR®, MaxWell Progressive" width="216" height="76">
+      <div class="ctext">
+        <div class="cby">Sponsored by</div>
+        <div class="cname">Eric Clark, REALTOR® · MaxWell Progressive</div>
+        <div class="cline">Serving Edmonton &amp; Area</div>
+        <div class="ccontact"><a href="tel:+17809373410">780.937.3410</a><a href="mailto:info@ericclark.ca">info@ericclark.ca</a></div>
+      </div>
+    </footer>`;
+  const pk = document.querySelector('.picker');
+  pk.scrollLeft = scrollX;
+  const sel = pk.querySelector('button.on');
+  if (sel && !scrollX) sel.scrollIntoView({inline: 'center', block: 'nearest'});
+  const pick = id => { STATE.place = id; STATE.openArea = null; try { localStorage.setItem('wxPlace', id); } catch (e) {} history.replaceState(null, '', '#' + id); render(); };
+  pk.querySelectorAll('button').forEach(b => b.onclick = () => pick(b.dataset.place));
+  app.querySelectorAll('tr.pl').forEach(r => r.onclick = () => { pick(r.dataset.place); window.scrollTo({top: 0, behavior: 'smooth'}); });
+  app.querySelectorAll('[data-step]').forEach(b => b.onclick = () => { STATE.step = +b.dataset.step; render(); });
+  app.querySelectorAll('.ar[data-area]').forEach(r => { const go = () => { const k = +r.dataset.area; STATE.openArea = STATE.openArea === k ? null : k; render(); };
+    r.onclick = go; r.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }; });
+}
+
+async function main(){
+  try {
+    const r = await fetch('weather.json?t=' + Date.now());
+    DATA = await r.json();
+  } catch (e) {
+    document.getElementById('app').innerHTML = '<div class="loading err">Could not load the weather. Try again in a minute.</div>';
+    return;
+  }
+  const up = new Date(DATA.updated);
+  document.getElementById('upd').innerHTML = 'Updated<br>' + up.toLocaleString('en-CA', {weekday: 'short', hour: 'numeric', minute: '2-digit'});
+  const ids = DATA.places.map(p => p.id);
+  const fromHash = location.hash.slice(1);
+  let saved = null; try { saved = localStorage.getItem('wxPlace'); } catch (e) {}
+  STATE.place = ids.includes(fromHash) ? fromHash : ids.includes(saved) ? saved : ids[0];
+  render();
+}
+main();
+window.addEventListener('hashchange', () => { const id = location.hash.slice(1); if (DATA && DATA.places.some(p => p.id === id) && id !== STATE.place){ STATE.place = id; STATE.openArea = null; render(); } });
+</script>
+</body>
+</html>
