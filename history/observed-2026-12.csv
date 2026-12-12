@@ -417,3 +417,22 @@ slot,logged,location,kind,depth_cm,depth_source,depth_time,chg24_cm,min_hs_cm,mi
 2026-12-11T21:00,2026-12-12T03:18Z,swanhills,prairie,,,,,,,2.5
 2026-12-11T21:00,2026-12-12T03:18Z,whitecourt,prairie,,,,,,,0.8
 2026-12-11T21:00,2026-12-12T03:18Z,edson,prairie,,,,,,,1.0
+2026-12-12T00:00,2026-12-12T06:18Z,valemount,sled,115,Avg of Azure River & Mount Cook,2026-12-12 04:00,0,,,2.1
+2026-12-12T00:00,2026-12-12T06:18Z,blueriver,sled,98,Mount Cook,2026-12-12 04:00,2,,,1.3
+2026-12-12T00:00,2026-12-12T06:18Z,mcbride,sled,74,McBride Upper,2026-12-12 04:00,3,,,3.9
+2026-12-12T00:00,2026-12-12T06:18Z,golden,sled,,,,,120,2026-12-11,4.9
+2026-12-12T00:00,2026-12-12T06:18Z,revelstoke,sled,107,Revelstoke Mountain Resort,2026-12-12 06:17,,,,4.9
+2026-12-12T00:00,2026-12-12T06:18Z,sicamous,sled,95,Enderby,2026-12-12 04:00,2,80,2026-12-05,3.5
+2026-12-12T00:00,2026-12-12T06:18Z,whistler-sled,sled,158,Tenquille Lake,2026-12-12 05:00,-11,150,2026-12-06,0.1
+2026-12-12T00:00,2026-12-12T06:18Z,cookecity,ussled,64,Fisher Creek SNOTEL,2026-12-10,0,,,5.6
+2026-12-12T00:00,2026-12-12T06:18Z,logan,ussled,58,Tony Grove Lake SNOTEL,2026-12-10,-3,,,9.3
+2026-12-12T00:00,2026-12-12T06:18Z,marmot,ski,64,Marmot Basin snow report,2026-12-12 06:18,,,,6.9
+2026-12-12T00:00,2026-12-12T06:18Z,sunshine,ski,91,Sunshine Village snow report,2026-12-12 06:18,,50,2026-12-09,6.3
+2026-12-12T00:00,2026-12-12T06:18Z,lakelouise,ski,72,Lake Louise snow report,2026-12-12 06:18,,25,2026-12-10,3.9
+2026-12-12T00:00,2026-12-12T06:18Z,revelstoke-ski,ski,107,Revelstoke Mountain Resort,2026-12-12 06:17,,,,2.6
+2026-12-12T00:00,2026-12-12T06:18Z,kickinghorse,ski,0,Model estimate,2026-12-12T00:00,-8,120,2026-12-11,2.9
+2026-12-12T00:00,2026-12-12T06:18Z,sunpeaks,ski,80,Sun Peaks snow report,2026-12-12 06:18,,,,1.3
+2026-12-12T00:00,2026-12-12T06:18Z,whistler-ski,ski,131,Whistler Blackcomb snow report,2026-12-12 06:18,,150,2026-12-06,0.4
+2026-12-12T00:00,2026-12-12T06:18Z,swanhills,prairie,,,,,,,2.5
+2026-12-12T00:00,2026-12-12T06:18Z,whitecourt,prairie,,,,,,,1.7
+2026-12-12T00:00,2026-12-12T06:18Z,edson,prairie,,,,,,,0.9
