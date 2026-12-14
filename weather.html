@@ -361,7 +361,7 @@ function summary(P){
   let end = i0; while (end + 1 < h.temp.length && localDate(h.t0 + (end + 1) * 3600, tz) === today) end++;
   let when = 'today';
   if (end - i0 < 4){ end = Math.min(h.temp.length - 1, i0 + 12); when = 'tonight'; }
-  const t = k => fmtHour(h.t0 + k * 3600, tz).replace(/^12a$/, 'midnight').replace(/^12p$/, 'noon');
+  const t = k => { const x = hourOf(k) % 24; return x === 0 ? 'midnight' : x === 12 ? 'noon' : x < 12 ? `${x} a.m.` : `${x - 12} p.m.`; };
   const kind = k => {
     const sn = h.snow[k] || 0, rn = h.rain[k] || 0;
     if ((h.pop[k] ?? 100) < 30 || (sn < 0.1 && rn < 0.2)) return null;
@@ -396,7 +396,7 @@ function summary(P){
   if ((h.gust[gk] || 0) >= 50) out.push(`Windy, gusts to ${r0(h.gust[gk])} km/h around ${t(gk)}.`);
   let ck = null; for (let k = i0; k <= end; k++) if (h.feel[k] != null && h.feel[k] < (h.temp[k] ?? 0) - 3 && (ck === null || h.feel[k] < h.feel[ck])) ck = k;
   if (ck !== null && h.feel[ck] <= -20) out.push(`Wind chill near ${h.feel[ck]}${h.feel[ck] <= -27 ? ', cover up' : ''}.`);
-  return `<div class="sum"><b>${when === 'today' ? 'Today' : 'Tonight'}:</b> ${esc(out.join(' '))}</div>`;
+  return `<div class="sum"><b>${when === 'today' ? 'Today' : 'Tonight'}:</b> ${esc(out.join(' ').replace(/\.\./g, '.'))}</div>`;
 }
 
 function card(P){
