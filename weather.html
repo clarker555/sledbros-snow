@@ -81,6 +81,8 @@ h2::before{content:"";width:6px;height:22px;background:var(--blue);display:inlin
 .feel{display:inline-block;margin-top:4px;padding:3px 8px;border-radius:6px;font-weight:700;font-size:13px;background:#3d3207;color:var(--gold)}
 .feel.cold{background:var(--red-dim);color:#ffb3b3}
 .feel.ext{background:var(--red);color:#fff}
+.sum{margin:0 14px 10px;padding:8px 10px;border-left:3px solid var(--gold);background:var(--panel2);border-radius:0 8px 8px 0;font-size:14px}
+.sum b{color:var(--gold)}
 .obs{padding:0 14px 10px;font-size:12px;color:var(--muted)}
 .obs b{color:var(--text)}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
@@ -350,6 +352,53 @@ function areaRows(P){
     <div class="adrill"><div class="note">Forecast at each area's elevation, so it's what you'd see up there, not in town. Snow in cm, wind in km/h. Tap an area for every 3 hours. <sup>~</sup> = approximate location.</div></div></div>`;
 }
 
+// One or two plain sentences about the rest of today (or tonight, late in the day)
+function summary(P){
+  const h = P.hourly; if (!h) return '';
+  const tz = P.tz, i0 = nowIndex(h);
+  const hourOf = k => +new Intl.DateTimeFormat('en-CA', {hour: 'numeric', hourCycle: 'h23', timeZone: tz || undefined}).format(new Date((h.t0 + k * 3600) * 1000));
+  const today = localDate(h.t0 + i0 * 3600, tz);
+  let end = i0; while (end + 1 < h.temp.length && localDate(h.t0 + (end + 1) * 3600, tz) === today) end++;
+  let when = 'today';
+  if (end - i0 < 4){ end = Math.min(h.temp.length - 1, i0 + 12); when = 'tonight'; }
+  const t = k => fmtHour(h.t0 + k * 3600, tz).replace(/^12a$/, 'midnight').replace(/^12p$/, 'noon');
+  const kind = k => {
+    const sn = h.snow[k] || 0, rn = h.rain[k] || 0;
+    if ((h.pop[k] ?? 100) < 30 || (sn < 0.1 && rn < 0.2)) return null;
+    if ((h.code[k] === 56 || h.code[k] === 57 || h.code[k] === 66 || h.code[k] === 67)) return 'Freezing rain';
+    return sn >= 0.1 && rn >= 0.2 ? 'Rain and snow' : sn >= 0.1 ? 'Snow' : 'Rain';
+  };
+  // group wet hours into spells (a one-hour break doesn't end a spell)
+  const spells = [];
+  for (let k = i0; k <= end; k++){
+    const w = kind(k); if (!w) continue;
+    const last = spells[spells.length - 1];
+    if (last && last.type === w && k - last.to <= 2){ last.to = k; last.snow += h.snow[k] || 0; last.rain += h.rain[k] || 0; }
+    else spells.push({type: w, from: k, to: k, snow: h.snow[k] || 0, rain: h.rain[k] || 0});
+  }
+  const out = [];
+  spells.sort((a, b) => (b.snow + b.rain) - (a.snow + a.rain)).slice(0, 2).sort((a, b) => a.from - b.from).forEach(sp => {
+    const span = sp.from <= i0 && sp.to >= end ? (when === 'today' ? 'for the rest of the day' : 'through tonight')
+      : sp.from <= i0 ? `until ${t(sp.to + 1)}`
+      : sp.to >= end ? `from ${t(sp.from)} on`
+      : `between ${t(sp.from)} and ${t(sp.to + 1)}`;
+    const amt = sp.snow >= 1 ? `, about ${Math.round(sp.snow)} cm` : sp.rain >= 1 ? `, about ${Math.round(sp.rain)} mm` : sp.snow > 0 && sp.type === 'Snow' ? ', just a dusting' : '';
+    out.push(`${sp.type === 'Snow' && sp.snow < 1 ? 'Light snow' : sp.type} ${span}${amt}.`);
+  });
+  if (!spells.length){
+    const codes = []; for (let k = i0; k <= end; k++) codes.push(h.code[k]);
+    const night = when === 'tonight';
+    const share = f => codes.filter(f).length / codes.length;
+    const sky = share(c => c === 45 || c === 48) >= .4 ? 'Foggy' : share(c => c <= 1) >= .6 ? (night ? 'Clear' : 'Sunny') : share(c => c === 3) >= .6 ? 'Cloudy' : share(c => c <= 2) >= .5 ? (night ? 'Mostly clear' : 'Sun and cloud') : 'Mostly cloudy';
+    out.push(`${sky} ${when === 'today' ? 'for the rest of the day' : 'tonight'}, no rain or snow expected.`);
+  }
+  let gk = i0; for (let k = i0; k <= end; k++) if ((h.gust[k] || 0) > (h.gust[gk] || 0)) gk = k;
+  if ((h.gust[gk] || 0) >= 50) out.push(`Windy, gusts to ${r0(h.gust[gk])} km/h around ${t(gk)}.`);
+  let ck = null; for (let k = i0; k <= end; k++) if (h.feel[k] != null && h.feel[k] < (h.temp[k] ?? 0) - 3 && (ck === null || h.feel[k] < h.feel[ck])) ck = k;
+  if (ck !== null && h.feel[ck] <= -20) out.push(`Wind chill near ${h.feel[ck]}${h.feel[ck] <= -27 ? ', cover up' : ''}.`);
+  return `<div class="sum"><b>${when === 'today' ? 'Today' : 'Tonight'}:</b> ${esc(out.join(' '))}</div>`;
+}
+
 function card(P){
   const h = P.hourly;
   const step = STEP[P.id] || 1;
@@ -370,6 +419,7 @@ function card(P){
       <div class="big"><span class="ico">${ic}</span><span class="tmp">${deg(h.temp[i])}<small>C</small></span></div>
       <div class="desc"><b>${esc(txt)}</b><span>Wind ${r0(h.wind[i])} km/h ${dirTxt(h.dir[i])}${h.gust[i] > (h.wind[i] || 0) + 9 ? `, gusts ${r0(h.gust[i])}` : ''}</span><br>${feelBadge(h.temp[i], h.feel[i], h.wind[i])}</div>
     </div>
+    ${summary(P)}
     ${obs}
     <div class="stats">
       <div class="stat"><b>${deg(d.tmax)}</b><span>High</span></div>

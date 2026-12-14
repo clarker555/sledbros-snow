@@ -38,6 +38,7 @@ PLACES = [
     {"id": "mcbride-town", "name": "McBride", "group": "west", "lat": 53.300, "lon": -120.168, "zones": ["mcbride"], "no_obs": True},
     {"id": "blueriver-town", "name": "Blue River", "group": "west", "lat": 52.105, "lon": -119.290, "stn": "BLUE RIVER", "zones": ["blueriver"]},
     {"id": "sunpeaks-town", "name": "Sun Peaks", "group": "west", "lat": 50.883, "lon": -119.885, "obs_km": 10, "zones": ["sunpeaks"]},
+    {"id": "kamloops", "name": "Kamloops", "group": "west", "lat": 50.702, "lon": -120.442, "stn": "KAMLOOPS", "obs_km": 15},
     {"id": "whistler-town", "name": "Whistler", "group": "west", "lat": 50.116, "lon": -122.957, "stn": "WHISTLER", "zones": ["whistler-sled", "whistler-ski"]},
     # --- South: in order heading down the QE2, then west on Hwy 1 ---
     {"id": "yeg", "name": "Edmonton Int'l Airport", "group": "south", "lat": 53.310, "lon": -113.580, "stn": "INTERNATIONAL", "obs_km": 8},
