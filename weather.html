@@ -84,6 +84,11 @@ h2::before{content:"";width:6px;height:22px;background:var(--blue);display:inlin
 .sum{margin:0 14px 10px;padding:8px 10px;border-left:3px solid var(--gold);background:var(--panel2);border-radius:0 8px 8px 0;font-size:14px}
 .sum b{color:var(--gold)}
 .obs{padding:0 14px 10px;font-size:12px;color:var(--muted)}
+.here .chead h3 .pin{margin-right:6px}
+.here .chead .tzn{color:var(--muted)}
+.locask{padding:16px 14px 18px;color:var(--muted);font-size:14px;line-height:1.5}
+.locask button{margin-top:10px;background:var(--blue);border:0;color:#fff;border-radius:999px;padding:9px 16px;font:600 14px Inter;cursor:pointer}
+.locask button:hover{filter:brightness(1.1)}
 .obs b{color:var(--text)}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .stat{background:var(--panel);padding:8px 6px;text-align:center}
@@ -414,7 +419,7 @@ function card(P){
   const tzName = P.tz && P.tz !== 'America/Edmonton' ? `<span class="tzn">${P.tz === 'America/Vancouver' ? 'Pacific time' : esc(P.tz)}</span>` : '';
   return `${alerts}
   <div class="card">
-    <div class="chead"><h3>${esc(P.name)}</h3>${tzName}</div>
+    <div class="chead"><h3>${esc(P.name)}</h3>${P.tag ? `<span class="tzn">${esc(P.tag)}</span>` : ''}${tzName}</div>
     <div class="now">
       <div class="big"><span class="ico">${ic}</span><span class="tmp">${deg(h.temp[i])}<small>C</small></span></div>
       <div class="desc"><b>${esc(txt)}</b><span>Wind ${r0(h.wind[i])} km/h ${dirTxt(h.dir[i])}${h.gust[i] > (h.wind[i] || 0) + 9 ? `, gusts ${r0(h.gust[i])}` : ''}</span><br>${feelBadge(h.temp[i], h.feel[i], h.wind[i])}</div>
@@ -460,7 +465,7 @@ function allTable(){
 }
 
 function picker(){
-  return DATA.groups.map(([g, label]) => {
+  return `<button data-go="here">📍 Me</button>` + DATA.groups.map(([g, label]) => {
     const ps = DATA.places.filter(p => p.group === g);
     return `<span class="gl">${esc(label)}</span>` + ps.map(P => `<button data-go="${esc(P.id)}">${esc(P.name.replace("Edmonton Int'l Airport", 'Edmonton Airport'))}${(P.alerts || []).length ? '<span class="al">⚠</span>' : ''}</button>`).join('');
   }).join('');
@@ -473,13 +478,129 @@ function goTo(id){
 }
 
 function renderCard(id){
-  const P = DATA.places.find(p => p.id === id);
+  const P = id === 'here' ? HERE.P : DATA.places.find(p => p.id === id);
   const el = document.getElementById(id);
   if (!P || !el) return;
   el.innerHTML = card(P);
   el.querySelectorAll('[data-step]').forEach(b => b.onclick = () => { STEP[id] = +b.dataset.step; renderCard(id); });
   el.querySelectorAll('.ar[data-area]').forEach(r => { const go = () => { const k = +r.dataset.area; OPEN[id] = OPEN[id] === k ? null : k; renderCard(id); };
     r.onclick = go; r.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }; });
+}
+
+/* ---------- Your location (browser location + Open-Meteo, straight from the phone) ---------- */
+const HERE = {P: null, state: 'idle', msg: ''};
+const OM = 'https://api.open-meteo.com/v1/forecast';
+const OM_VARS = ['temperature_2m','dew_point_2m','precipitation_probability','rain','showers','snowfall',
+  'weather_code','wind_speed_10m','wind_gusts_10m','wind_direction_10m','is_day'];
+
+function kmBetween(a1, o1, a2, o2){
+  const x = (o2 - o1) * Math.PI / 180 * Math.cos((a1 + a2) / 2 * Math.PI / 180), y = (a2 - a1) * Math.PI / 180;
+  return 6371 * Math.hypot(x, y);
+}
+// Environment Canada wind chill / humidex, same as the hourly update script
+function feelsLike(t, v, td){
+  if (t == null) return null;
+  if (v != null && t <= 0 && v >= 5){ const p = v ** 0.16; return 13.12 + 0.6215 * t - 11.37 * p + 0.3965 * t * p; }
+  if (td != null && t >= 20){ const e = 6.11 * Math.exp(5417.753 * (1 / 273.16 - 1 / (273.15 + td))); return t + 0.5555 * (e - 10); }
+  return null;
+}
+const rnd = (x, n = 0) => x == null ? null : n ? Math.round(x * 10 ** n) / 10 ** n : Math.round(x);
+function dayCode(codes){
+  const c = codes.filter(x => x != null); if (!c.length) return null;
+  const wet = c.filter(x => x >= 51); if (wet.length >= 2) return Math.max(...wet);
+  const dry = c.filter(x => x < 51), n = x => dry.filter(y => y === x).length;
+  return dry.reduce((b, x) => n(x) > n(b) || (n(x) === n(b) && x > b) ? x : b, dry[0]);
+}
+
+// Turn an Open-Meteo answer into the same shape the station cards use
+function shapeForecast(d){
+  const h = d.hourly, n = h.time.length, off = d.utc_offset_seconds || 0, now = Date.now() / 1000;
+  const g = v => h[v] || Array(n).fill(null);
+  const temp = g('temperature_2m'), wind = g('wind_speed_10m'), td = g('dew_point_2m');
+  const rain = g('rain').map((a, i) => a == null && g('showers')[i] == null ? null : (a || 0) + (g('showers')[i] || 0));
+  const fl = temp.map((t, i) => feelsLike(t, wind[i], td[i]));
+  let start = h.time.findIndex(t => t >= now - 3 * 3600); if (start < 0) start = 0;
+  const cut = a => a.slice(start, start + 84);
+  const hourly = {t0: h.time[start], temp: cut(temp).map(x => rnd(x, 1)), feel: cut(fl).map(x => rnd(x)),
+    pop: cut(g('precipitation_probability')).map(x => rnd(x)), rain: cut(rain).map(x => rnd(x, 1)), snow: cut(g('snowfall')).map(x => rnd(x, 1)),
+    code: cut(g('weather_code')), wind: cut(wind).map(x => rnd(x)), gust: cut(g('wind_gusts_10m')).map(x => rnd(x)),
+    dir: cut(g('wind_direction_10m')).map(x => rnd(x)), day: cut(g('is_day'))};
+  const ymd = t => new Date((t + off) * 1000).toISOString().slice(0, 10);
+  const byDay = {}; h.time.forEach((t, i) => (byDay[ymd(t)] = byDay[ymd(t)] || []).push(i));
+  const yday = ymd(now - 86400);
+  const num = a => a.filter(x => x != null);
+  const days = Object.keys(byDay).sort().filter(k => byDay[k].length >= 20 && k >= yday).map(k => {
+    const idx = byDay[k], pick = a => idx.map(i => a[i]);
+    const dayt = idx.filter(i => { const hr = new Date((h.time[i] + off) * 1000).getUTCHours(); return hr >= 6 && hr < 20; });
+    const ts = num(pick(temp));
+    const wcs = idx.filter(i => fl[i] != null && temp[i] != null && fl[i] < temp[i]).map(i => fl[i]);
+    const hxs = idx.filter(i => fl[i] != null && temp[i] != null && fl[i] > temp[i]).map(i => fl[i]);
+    const mx = a => a.length ? Math.max(...a) : null, sum = a => a.reduce((s, x) => s + x, 0);
+    return {date: k, tmax: ts.length ? rnd(Math.max(...ts), 1) : null, tmin: ts.length ? rnd(Math.min(...ts), 1) : null,
+      pop: rnd(mx(num(pick(g('precipitation_probability'))))), rain: rnd(sum(num(pick(rain))), 1), snow: rnd(sum(num(pick(g('snowfall')))), 1),
+      wind: rnd(mx(num(pick(wind)))), gust: rnd(mx(num(pick(g('wind_gusts_10m'))))),
+      code: dayCode((dayt.length ? dayt : idx).map(i => g('weather_code')[i])),
+      wcmin: wcs.length ? rnd(Math.min(...wcs)) : null, hxmax: hxs.length ? rnd(Math.max(...hxs)) : null};
+  }).slice(0, 8);
+  return {tz: d.timezone, hourly, days};
+}
+
+async function placeName(lat, lon){
+  try {
+    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=en&lat=${lat}&lon=${lon}`);
+    const a = (await r.json()).address || {};
+    return a.city || a.town || a.village || a.hamlet || a.municipality || a.county || '';
+  } catch (e) { return ''; }
+}
+
+function hereCard(){
+  if (HERE.state === 'ready') return `<div class="here">${card(HERE.P)}</div>`;
+  const body = HERE.state === 'busy' ? 'Finding you and checking the weather…'
+    : `${HERE.msg ? esc(HERE.msg) + '<br>' : 'See the weather right where you are. Your location is only used to look up the forecast and is never saved.'}
+       <br><button id="hereBtn">📍 ${HERE.msg ? 'Try again' : 'Show weather where I am'}</button>`;
+  return `<div class="card here"><div class="chead"><h3><span class="pin">📍</span>Your location</h3></div><div class="locask">${body}</div></div>`;
+}
+function drawHere(){
+  const el = document.getElementById('here'); if (!el) return;
+  if (HERE.state === 'ready') return renderCard('here');
+  el.innerHTML = hereCard();
+  const b = document.getElementById('hereBtn'); if (b) b.onclick = locate;
+}
+function locate(){
+  if (!navigator.geolocation){ HERE.state = 'idle'; HERE.msg = "Your browser can't share its location."; return drawHere(); }
+  HERE.state = 'busy'; HERE.msg = ''; drawHere();
+  navigator.geolocation.getCurrentPosition(async pos => {
+    try { localStorage.setItem('sbHere', '1'); } catch (e) {}
+    // ~1 km is plenty for a forecast, and keeps the exact spot private
+    const lat = Math.round(pos.coords.latitude * 100) / 100, lon = Math.round(pos.coords.longitude * 100) / 100;
+    try {
+      const q = `latitude=${lat}&longitude=${lon}&hourly=${OM_VARS.join(',')}&timezone=auto&timeformat=unixtime&forecast_days=8&past_days=1&wind_speed_unit=kmh`;
+      const [d, name] = await Promise.all([fetch(`${OM}?${q}`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }), placeName(lat, lon)]);
+      const fc = shapeForecast(d);
+      // nearest SledBros station (within 25 km) adds its live reading and any warning
+      let near = null, nk = 1e9;
+      DATA.places.forEach(p => { if (p.lat == null) return; const k = kmBetween(lat, lon, p.lat, p.lon); if (k < nk){ nk = k; near = p; } });
+      const close = near && nk <= 25;
+      const obs = close && near.obs ? {...near.obs, km: Math.round(nk + (near.obs.km || 0))} : null;
+      HERE.P = {id: 'here', name: `📍 ${name || 'Your location'}`, tag: name ? 'Your location' : '', ...fc, areas: [], obs, alerts: close ? near.alerts || [] : []};
+      HERE.state = 'ready';
+    } catch (e) {
+      HERE.state = 'idle'; HERE.msg = "Couldn't get the forecast for your spot right now.";
+    }
+    drawHere();
+  }, err => {
+    HERE.state = 'idle';
+    HERE.msg = err.code === 1 ? 'Location is turned off for this site. Allow it in your browser settings, then try again.' : "Couldn't find your location.";
+    if (err.code === 1) try { localStorage.removeItem('sbHere'); } catch (e) {}
+    drawHere();
+  }, {enableHighAccuracy: false, timeout: 15000, maximumAge: 10 * 60e3});
+}
+async function initHere(){
+  drawHere();
+  let ok = false;
+  try { ok = localStorage.getItem('sbHere') === '1'; } catch (e) {}
+  try { if (navigator.permissions) ok = ok || (await navigator.permissions.query({name: 'geolocation'})).state === 'granted'; } catch (e) {}
+  if (ok) locate();
 }
 
 function render(){
@@ -492,6 +613,7 @@ function render(){
     return ps.length ? `<section><h2>${esc(label)}</h2>${ps.map(P => `<div class="cw" id="${esc(P.id)}"></div>`).join('')}</section>` : '';
   }).join('');
   app.innerHTML = `
+    <div class="cw" id="here"></div>
     <div class="cw" id="${esc(home.id)}"></div>
     ${radarHtml()}
     <section id="all"><h2>All stations today</h2><p class="sub">Heading west on Hwy 16 or south on the QE2, in the order you'd reach them. Tap one to jump to its forecast.</p>${allTable()}</section>
@@ -508,6 +630,7 @@ function render(){
       </div>
     </footer>`;
   DATA.places.forEach(P => renderCard(P.id));
+  initHere();
   pk.querySelectorAll('[data-go]').forEach(b => b.onclick = () => goTo(b.dataset.go));
   app.querySelectorAll('tr.pl').forEach(r => r.onclick = () => goTo(r.dataset.place));
   initRadar();
