@@ -254,7 +254,7 @@ def fetch_areas(now):
                 "code": _code(pick("weather_code")),
             })
         out.setdefault(a["place"], []).append({k: a[k] for k in ("name", "kind", "elev", "approx")} |
-                                              {"tz": info["tz"], "hourly": hourly, "days": days})
+                                              {"lat": round(a["lat"], 3), "lon": round(a["lon"], 3), "tz": info["tz"], "hourly": hourly, "days": days})
     log(f"weather: forecasts for {len(pts)} riding areas / ski hills")
     return out
 

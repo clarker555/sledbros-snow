@@ -89,6 +89,17 @@ h2::before{content:"";width:6px;height:22px;background:var(--blue);display:inlin
 .locask{padding:16px 14px 18px;color:var(--muted);font-size:14px;line-height:1.5}
 .locask button{margin-top:10px;background:var(--blue);border:0;color:#fff;border-radius:999px;padding:9px 16px;font:600 14px Inter;cursor:pointer}
 .locask button:hover{filter:brightness(1.1)}
+.spotbar{margin-top:8px;font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.spotbar .lk{background:none;border:1px solid var(--line);border-radius:999px;padding:5px 11px;font:600 12px Inter;color:var(--text);cursor:pointer}
+.spotbar .lk:hover{border-color:var(--gold);color:var(--gold)}
+.spotf{display:flex;gap:6px;width:100%;margin-top:4px}
+.spotf input{flex:1;min-width:0;background:#111;border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--text);font:14px Inter}
+.spotf button{background:var(--blue);border:0;color:#fff;border-radius:8px;padding:8px 14px;font:600 13px Inter;cursor:pointer}
+.spotres{display:flex;flex-direction:column;gap:4px;width:100%}
+.spotres button{text-align:left;background:#151515;border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--text);font:13px Inter;cursor:pointer}
+.spotres button:hover{border-color:var(--gold)}
+.spotres button small{color:var(--muted);margin-left:6px}
+.locask .spotbar{margin-top:14px}
 .obs b{color:var(--text)}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .stat{background:var(--panel);padding:8px 6px;text-align:center}
@@ -344,7 +355,7 @@ function areaRows(P){
     const s3 = fut.slice(0, 3).reduce((s, d) => s + (d.snow || 0), 0);
     const open = OPEN[P.id] === k;
     return `<div class="ar ${open ? 'open' : ''}" data-area="${k}" data-place="${esc(P.id)}" role="button" tabindex="0" aria-expanded="${open}">
-      <span class="an">${esc(a.name)}${a.approx ? '<sup title="Approximate location">~</sup>' : ''}<small>${a.kind === 'ski' ? 'Ski hill · ' : ''}${a.elev} m · ${wx(today.code)[0]} ${deg(today.tmax)} / ${deg(today.tmin)}</small></span>
+      <span class="an">${esc(a.name)}${a.approx ? '<sup title="Approximate location">~</sup>' : ''}<small>${a.km != null ? a.km + ' km away · ' : ''}${a.kind === 'ski' ? 'Ski hill · ' : ''}${a.elev} m · ${wx(today.code)[0]} ${deg(today.tmax)} / ${deg(today.tmin)}</small></span>
       <span class="${s24 >= 10 ? 'g' : ''}">${s24 == null ? '–' : Math.round(s24)}</span>
       <span class="${s3 >= 20 ? 'g' : ''}">${Math.round(s3)}</span>
       <span>${r0(today.wind)}${today.gust > (today.wind || 0) + 9 ? '<small>/' + r0(today.gust) + '</small>' : ''}</span>
@@ -352,7 +363,7 @@ function areaRows(P){
       ${open ? `<div class="adrill">${strip(a.hourly, a.tz, 3, {area: true})}
         <div class="note">Every 3 hours at ${a.elev} m. Snow in cm, wind in km/h (g = gusts), FL = freezing level.${today.fzl != null ? ` Freezing level today up to ${today.fzl} m.` : ''}</div></div>` : ''}`;
   }).join('');
-  return `<div class="areas"><div class="shead" style="padding:10px 0 4px"><h4>Riding areas &amp; ski hills</h4></div>
+  return `<div class="areas"><div class="shead" style="padding:10px 0 4px"><h4>${P.areasTitle || 'Riding areas &amp; ski hills'}</h4></div>
     <div class="ar h"><span>Up top</span><span>Snow 24h</span><span>Next 3d</span><span>Wind</span><span></span></div>${rows}
     <div class="adrill"><div class="note">Forecast at each area's elevation, so it's what you'd see up there, not in town. Snow in cm, wind in km/h. Tap an area for every 3 hours. <sup>~</sup> = approximate location.</div></div></div>`;
 }
@@ -414,7 +425,7 @@ function card(P){
   const d = P.days.find(x => x.date === t) || P.days[0] || {};
   const o = P.obs;
   const obsAge = o ? (Date.now() - new Date(o.time)) / 36e5 : null;
-  const obs = P.noStation ? `<div class="obs">No weather station near ${esc(P.name)}, so this is forecast only.</div>` : o && obsAge < 6 ? `<div class="obs">Station reading: <b>${deg(o.temp)}</b> at ${esc(o.station)}${o.km > 3 ? ` (${o.km} km away)` : ''}, ${new Date(o.time).toLocaleTimeString('en-CA', {hour: 'numeric', minute: '2-digit', timeZone: P.tz || undefined})}</div>` : '';
+  const obs = P.noStation ? `<div class="obs">No weather station near ${esc(P.name)}, so this is forecast only.</div>` : o && obsAge < 6 ? `<div class="obs">${P.obsLabel || 'Station reading'}: <b>${deg(o.temp)}</b> at ${esc(o.station)}${o.km > 3 ? ` (${o.km} km away)` : ''}, ${new Date(o.time).toLocaleTimeString('en-CA', {hour: 'numeric', minute: '2-digit', timeZone: P.tz || undefined})}</div>` : '';
   const alerts = (P.alerts || []).map(a => `<details class="alert ${/yellow/i.test(a.colour || '') ? 'yellow' : ''}"><summary>⚠ ${esc(a.name)}<small>${a.ends ? 'until ' + new Date(a.ends).toLocaleString('en-CA', {weekday: 'short', hour: 'numeric', timeZone: P.tz || undefined}) : ''} · tap for details</small></summary><p>${esc(a.text)}</p></details>`).join('');
   const tzName = P.tz && P.tz !== 'America/Edmonton' ? `<span class="tzn">${P.tz === 'America/Vancouver' ? 'Pacific time' : esc(P.tz)}</span>` : '';
   return `${alerts}
@@ -425,6 +436,7 @@ function card(P){
       <div class="desc"><b>${esc(txt)}</b><span>Wind ${r0(h.wind[i])} km/h ${dirTxt(h.dir[i])}${h.gust[i] > (h.wind[i] || 0) + 9 ? `, gusts ${r0(h.gust[i])}` : ''}</span><br>${feelBadge(h.temp[i], h.feel[i], h.wind[i])}</div>
     </div>
     ${summary(P)}
+    ${P.note ? `<div class="obs">${P.note}</div>` : ''}
     ${obs}
     <div class="stats">
       <div class="stat"><b>${deg(d.tmax)}</b><span>High</span></div>
@@ -481,17 +493,19 @@ function renderCard(id){
   const P = id === 'here' ? HERE.P : DATA.places.find(p => p.id === id);
   const el = document.getElementById(id);
   if (!P || !el) return;
-  el.innerHTML = card(P);
+  el.innerHTML = card(P) + (id === 'here' ? spotBar() : '');
+  if (id === 'here') bindSpot(el);
   el.querySelectorAll('[data-step]').forEach(b => b.onclick = () => { STEP[id] = +b.dataset.step; renderCard(id); });
   el.querySelectorAll('.ar[data-area]').forEach(r => { const go = () => { const k = +r.dataset.area; OPEN[id] = OPEN[id] === k ? null : k; renderCard(id); };
     r.onclick = go; r.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }; });
 }
 
-/* ---------- Your location (browser location + Open-Meteo, straight from the phone) ---------- */
-const HERE = {P: null, state: 'idle', msg: ''};
+/* ---------- Your location (browser location or a picked spot; Open-Meteo straight from the phone) ---------- */
+const HERE = {P: null, state: 'idle', msg: '', spot: null, open: false, found: [], centred: false, radarDot: null};
 const OM = 'https://api.open-meteo.com/v1/forecast';
 const OM_VARS = ['temperature_2m','dew_point_2m','precipitation_probability','rain','showers','snowfall',
   'weather_code','wind_speed_10m','wind_gusts_10m','wind_direction_10m','is_day'];
+const AREA_KM = 150;
 
 function kmBetween(a1, o1, a2, o2){
   const x = (o2 - o1) * Math.PI / 180 * Math.cos((a1 + a2) / 2 * Math.PI / 180), y = (a2 - a1) * Math.PI / 180;
@@ -553,49 +567,145 @@ async function placeName(lat, lon){
   } catch (e) { return ''; }
 }
 
+// Environment Canada warnings for the exact point (falls back to the nearest station's, within 25 km)
+async function pointAlerts(lat, lon){
+  const d = 0.005, url = `https://api.weather.gc.ca/collections/weather-alerts/items?f=json&lang=en&limit=50&bbox=${(lon - d).toFixed(3)},${(lat - d).toFixed(3)},${(lon + d).toFixed(3)},${(lat + d).toFixed(3)}`;
+  const r = await fetch(url); if (!r.ok) throw new Error(r.status);
+  const now = new Date().toISOString(), seen = new Set(), out = [];
+  ((await r.json()).features || []).forEach(f => {
+    const pr = f.properties || {};
+    if ((pr.expiration_datetime || '9') < now) return;
+    if (/^(ended|cancelled)$/i.test(pr.status_en || '')) return;
+    const name = pr.alert_name_en || pr.alert_short_name_en;
+    if (!name || seen.has(name)) return; seen.add(name);
+    out.push({name, colour: pr.risk_colour_en, text: (pr.alert_text_en || '').slice(0, 1200), ends: pr.event_end_datetime});
+  });
+  return out;
+}
+
+function nearAreas(lat, lon){
+  return DATA.places.flatMap(p => p.areas || []).filter(a => a.lat != null && a.hourly)
+    .map(a => ({...a, km: Math.round(kmBetween(lat, lon, a.lat, a.lon))}))
+    .sort((x, y) => x.km - y.km);
+}
+
+async function load(spot){
+  HERE.state = 'busy'; HERE.msg = ''; HERE.spot = spot; drawHere();
+  const {lat, lon} = spot;
+  try {
+    const q = `latitude=${lat}&longitude=${lon}${spot.elev != null ? '&elevation=' + spot.elev : ''}&hourly=${OM_VARS.join(',')}&timezone=auto&timeformat=unixtime&forecast_days=8&past_days=1&wind_speed_unit=kmh`;
+    const [d, name, warn] = await Promise.all([
+      fetch(`${OM}?${q}`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }),
+      spot.name ? spot.name : placeName(lat, lon),
+      pointAlerts(lat, lon).catch(() => null)]);
+    const fc = shapeForecast(d);
+    // nearest SledBros station (within 25 km) adds its live reading
+    let near = null, nk = 1e9;
+    DATA.places.forEach(p => { if (p.lat == null) return; const k = kmBetween(lat, lon, p.lat, p.lon); if (k < nk){ nk = k; near = p; } });
+    const close = near && nk <= 25;
+    const obs = close && near.obs ? {...near.obs, km: Math.round(nk + (near.obs.km || 0))} : null;
+    const elev = d.elevation != null ? Math.round(d.elevation) : null;
+    const where = spot.picked ? 'this spot' : 'your spot';
+    // mountain riding areas and ski hills within 150 km only (none shown on the prairies)
+    const areas = nearAreas(lat, lon).filter(a => a.km <= AREA_KM).slice(0, 10);
+    HERE.P = {id: 'here', name: `📍 ${name || (spot.picked ? 'Picked spot' : 'Your location')}`, tag: spot.picked ? 'Picked spot' : 'Your location', ...fc,
+      areas, areasTitle: `Riding areas &amp; ski hills within ${AREA_KM} km`,
+      note: `Forecast modelled for ${where}${spot.picked ? '' : ' (within about 1 km)'}${elev != null ? `, ${elev} m elevation` : ''}, from Environment Canada's weather models.`,
+      obs, obsLabel: 'Nearest station', alerts: warn ?? (close ? near.alerts || [] : [])};
+    HERE.state = 'ready';
+  } catch (e) {
+    HERE.state = 'idle'; HERE.msg = "Couldn't get the forecast for that spot right now.";
+  }
+  drawHere(); radarHere();
+}
+
+function spotBar(){
+  const showing = HERE.spot && HERE.spot.picked;
+  return `<div class="spotbar">
+    ${HERE.state === 'ready' ? `<span>${showing ? 'Showing a picked spot.' : 'Showing where you are.'}</span>` : ''}
+    <button class="lk" data-sp="toggle">${HERE.open ? 'Close' : HERE.state === 'ready' ? 'Pick another spot' : 'Or pick a town or trailhead'}</button>
+    ${showing ? '<button class="lk" data-sp="gps">📍 Use my location</button>' : ''}
+    ${HERE.open ? `<form class="spotf" data-sp="form"><input name="q" placeholder="Town, riding area or ski hill" autocomplete="off" aria-label="Town, riding area or ski hill"><button>Find</button></form>
+      <div class="spotres">${HERE.found.map((f, k) => `<button data-pick="${k}">${esc(f.name)}<small>${esc(f.sub || '')}</small></button>`).join('')}</div>` : ''}
+  </div>`;
+}
+function bindSpot(el){
+  el.querySelectorAll('[data-sp="toggle"]').forEach(b => b.onclick = () => { HERE.open = !HERE.open; HERE.found = []; drawHere(); const i = document.querySelector('#here .spotf input'); if (i) i.focus(); });
+  el.querySelectorAll('[data-sp="gps"]').forEach(b => b.onclick = () => { try { localStorage.removeItem('sbSpot'); } catch (e) {} HERE.open = false; locate(); });
+  el.querySelectorAll('[data-sp="form"]').forEach(f => f.onsubmit = e => { e.preventDefault(); findSpot(f.q.value.trim()); });
+  el.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => {
+    const f = HERE.found[+b.dataset.pick]; if (!f) return;
+    const spot = {lat: Math.round(f.lat * 1000) / 1000, lon: Math.round(f.lon * 1000) / 1000, name: f.name, elev: f.elev ?? null, picked: true};
+    try { localStorage.setItem('sbSpot', JSON.stringify(spot)); } catch (e) {}
+    HERE.open = false; HERE.found = []; HERE.centred = false; load(spot);
+  });
+}
+async function findSpot(q){
+  if (q.length < 2) return;
+  const ql = q.toLowerCase();
+  // our own riding areas, ski hills and stations first (forecast up top at the area's elevation)
+  const own = [
+    ...DATA.places.flatMap(p => (p.areas || []).filter(a => a.lat != null).map(a => ({name: a.name, sub: `${a.kind === 'ski' ? 'Ski hill' : 'Riding area'} · ${a.elev} m`, lat: a.lat, lon: a.lon, elev: a.elev}))),
+    ...DATA.places.filter(p => p.lat != null).map(p => ({name: p.name, sub: 'Weather station town', lat: p.lat, lon: p.lon}))
+  ].filter(f => f.name.toLowerCase().includes(ql));
+  let geo = [];
+  try {
+    const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=8&language=en&format=json`);
+    geo = ((await r.json()).results || []).filter(g => g.country_code === 'CA' || g.country_code === 'US')
+      .map(g => ({name: g.name, sub: [g.admin1, g.country_code === 'US' ? 'USA' : ''].filter(Boolean).join(', '), lat: g.latitude, lon: g.longitude}));
+  } catch (e) {}
+  HERE.found = [...own, ...geo].slice(0, 8);
+  if (!HERE.found.length) HERE.found = [];
+  drawHere();
+  if (!HERE.found.length){ const r = document.querySelector('#here .spotres'); if (r) r.innerHTML = '<span>No match. Try a nearby town.</span>'; }
+  const i = document.querySelector('#here .spotf input'); if (i) i.value = q;
+}
+
 function hereCard(){
-  if (HERE.state === 'ready') return `<div class="here">${card(HERE.P)}</div>`;
-  const body = HERE.state === 'busy' ? 'Finding you and checking the weather…'
+  const body = HERE.state === 'busy' ? 'Checking the weather…'
     : `${HERE.msg ? esc(HERE.msg) + '<br>' : 'See the weather right where you are. Your location is only used to look up the forecast and is never saved.'}
        <br><button id="hereBtn">📍 ${HERE.msg ? 'Try again' : 'Show weather where I am'}</button>`;
-  return `<div class="card here"><div class="chead"><h3><span class="pin">📍</span>Your location</h3></div><div class="locask">${body}</div></div>`;
+  return `<div class="card here"><div class="chead"><h3><span class="pin">📍</span>Your location</h3></div><div class="locask">${body}${HERE.state === 'busy' ? '' : spotBar()}</div></div>`;
 }
 function drawHere(){
   const el = document.getElementById('here'); if (!el) return;
   if (HERE.state === 'ready') return renderCard('here');
   el.innerHTML = hereCard();
   const b = document.getElementById('hereBtn'); if (b) b.onclick = locate;
+  bindSpot(el);
 }
 function locate(){
-  if (!navigator.geolocation){ HERE.state = 'idle'; HERE.msg = "Your browser can't share its location."; return drawHere(); }
+  if (!navigator.geolocation){ HERE.state = 'idle'; HERE.msg = "Your browser can't share its location. Pick a town instead."; return drawHere(); }
   HERE.state = 'busy'; HERE.msg = ''; drawHere();
-  navigator.geolocation.getCurrentPosition(async pos => {
+  navigator.geolocation.getCurrentPosition(pos => {
     try { localStorage.setItem('sbHere', '1'); } catch (e) {}
     // ~1 km is plenty for a forecast, and keeps the exact spot private
-    const lat = Math.round(pos.coords.latitude * 100) / 100, lon = Math.round(pos.coords.longitude * 100) / 100;
-    try {
-      const q = `latitude=${lat}&longitude=${lon}&hourly=${OM_VARS.join(',')}&timezone=auto&timeformat=unixtime&forecast_days=8&past_days=1&wind_speed_unit=kmh`;
-      const [d, name] = await Promise.all([fetch(`${OM}?${q}`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }), placeName(lat, lon)]);
-      const fc = shapeForecast(d);
-      // nearest SledBros station (within 25 km) adds its live reading and any warning
-      let near = null, nk = 1e9;
-      DATA.places.forEach(p => { if (p.lat == null) return; const k = kmBetween(lat, lon, p.lat, p.lon); if (k < nk){ nk = k; near = p; } });
-      const close = near && nk <= 25;
-      const obs = close && near.obs ? {...near.obs, km: Math.round(nk + (near.obs.km || 0))} : null;
-      HERE.P = {id: 'here', name: `📍 ${name || 'Your location'}`, tag: name ? 'Your location' : '', ...fc, areas: [], obs, alerts: close ? near.alerts || [] : []};
-      HERE.state = 'ready';
-    } catch (e) {
-      HERE.state = 'idle'; HERE.msg = "Couldn't get the forecast for your spot right now.";
-    }
-    drawHere();
+    HERE.centred = false;
+    load({lat: Math.round(pos.coords.latitude * 100) / 100, lon: Math.round(pos.coords.longitude * 100) / 100, picked: false});
   }, err => {
     HERE.state = 'idle';
-    HERE.msg = err.code === 1 ? 'Location is turned off for this site. Allow it in your browser settings, then try again.' : "Couldn't find your location.";
+    HERE.msg = err.code === 1 ? 'Location is turned off for this site. Allow it in your browser settings, or pick a town below.' : "Couldn't find your location.";
     if (err.code === 1) try { localStorage.removeItem('sbHere'); } catch (e) {}
     drawHere();
   }, {enableHighAccuracy: false, timeout: 15000, maximumAge: 10 * 60e3});
 }
+
+// "You are here" dot on the radar; the map starts on you the first time
+function radarHere(){
+  const m = R.map, sp = HERE.spot;
+  if (!m || !sp || HERE.state !== 'ready') return;
+  if (HERE.radarDot) HERE.radarDot.remove();
+  HERE.radarDot = L.circleMarker([sp.lat, sp.lon], {radius: 7, color: '#fff', weight: 2, fillColor: '#2F80ED', fillOpacity: 1})
+    .bindTooltip(sp.picked ? HERE.P.name.replace('📍 ', '') : 'You are here').on('click', () => goTo('here')).addTo(m);
+  const me = document.getElementById('rme');
+  if (me){ me.hidden = false; me.onclick = () => m.setView([sp.lat, sp.lon], 8); }
+  if (!HERE.centred){ HERE.centred = true; m.setView([sp.lat, sp.lon], 8); }
+}
+
 async function initHere(){
+  let spot = null;
+  try { spot = JSON.parse(localStorage.getItem('sbSpot') || 'null'); } catch (e) {}
+  if (spot && spot.lat != null) return load(spot);
   drawHere();
   let ok = false;
   try { ok = localStorage.getItem('sbHere') === '1'; } catch (e) {}
@@ -654,7 +764,7 @@ function radarHtml(){
     <div class="radar"><div id="rmap"></div>
       <div class="rslide"><button id="rback" aria-label="Back one frame">◀</button><input id="rrange" type="range" min="0" max="${FRAMES - 1}" value="${FRAMES - 1}" step="1" aria-label="Radar time"><button id="rfwd" aria-label="Forward one frame">▶</button></div>
       <div class="rbar"><button id="rplay" aria-label="Pause">❚❚</button><span id="rtime">Loading radar…</span>
-        <span class="rjump"><button data-j="edm">Edmonton</button><button data-j="west">Hwy 16</button><button data-j="south">QE2</button><button data-j="bc">BC</button></span></div>
+        <span class="rjump"><button id="rme" hidden>📍 Me</button><button data-j="edm">Edmonton</button><button data-j="west">Hwy 16</button><button data-j="south">QE2</button><button data-j="bc">BC</button></span></div>
       <details class="rkey"><summary>Colour key</summary><div class="rkeys">
         <figure><figcaption>Rain (mm/h)</figcaption><img loading="lazy" alt="Rain colour key" src="${GEO}?version=1.3.0&service=WMS&request=GetLegendGraphic&sld_version=1.1.0&layer=RADAR_1KM_RRAI&format=image/png"></figure>
         <figure><figcaption>Snow (cm/h)</figcaption><img loading="lazy" alt="Snow colour key" src="${GEO}?version=1.3.0&service=WMS&request=GetLegendGraphic&sld_version=1.1.0&layer=RADAR_1KM_RSNO&format=image/png"></figure>
@@ -738,6 +848,7 @@ async function initRadar(){
   m.createPane('radar').style.zIndex = 350;
   DATA.places.forEach(P => L.circleMarker([P.lat, P.lon], {radius: 5, color: '#fff', weight: 1, fillColor: '#D4A72C', fillOpacity: 1})
     .bindTooltip(P.name).on('click', () => goTo(P.id)).addTo(m));
+  radarHere();
   let t = null;
   m.on('moveend', () => { clearTimeout(t); t = setTimeout(radarLoad, 350); });
   document.querySelectorAll('[data-j]').forEach(b => b.onclick = () => { const v = VIEWS[b.dataset.j]; v.b ? m.fitBounds(v.b) : m.setView(v.c, v.z); });
