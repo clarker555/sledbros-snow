@@ -606,11 +606,10 @@ async function load(spot){
     const obs = close && near.obs ? {...near.obs, km: Math.round(nk + (near.obs.km || 0))} : null;
     const elev = d.elevation != null ? Math.round(d.elevation) : null;
     const where = spot.picked ? 'this spot' : 'your spot';
-    // riding areas within 150 km; if none, the 3 closest so there's always somewhere to look
-    const all = nearAreas(lat, lon), inside = all.filter(a => a.km <= AREA_KM);
-    const areas = (inside.length ? inside : all).slice(0, inside.length ? 10 : 3);
+    // mountain riding areas and ski hills within 150 km only (none shown on the prairies)
+    const areas = nearAreas(lat, lon).filter(a => a.km <= AREA_KM).slice(0, 10);
     HERE.P = {id: 'here', name: `📍 ${name || (spot.picked ? 'Picked spot' : 'Your location')}`, tag: spot.picked ? 'Picked spot' : 'Your location', ...fc,
-      areas, areasTitle: inside.length ? `Riding areas &amp; ski hills within ${AREA_KM} km` : 'Closest riding areas &amp; ski hills',
+      areas, areasTitle: `Riding areas &amp; ski hills within ${AREA_KM} km`,
       note: `Forecast modelled for ${where}${spot.picked ? '' : ' (within about 1 km)'}${elev != null ? `, ${elev} m elevation` : ''}, from Environment Canada's weather models.`,
       obs, obsLabel: 'Nearest station', alerts: warn ?? (close ? near.alerts || [] : [])};
     HERE.state = 'ready';
