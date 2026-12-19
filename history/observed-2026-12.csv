@@ -1576,3 +1576,22 @@ slot,logged,location,kind,depth_cm,depth_source,depth_time,chg24_cm,min_hs_cm,mi
 2026-12-19T12:00,2026-12-19T18:18Z,swanhills,prairie,,,,,,,0.0
 2026-12-19T12:00,2026-12-19T18:18Z,whitecourt,prairie,,,,,,,0.0
 2026-12-19T12:00,2026-12-19T18:18Z,edson,prairie,,,,,,,0.4
+2026-12-19T15:00,2026-12-19T21:19Z,valemount,sled,132,Avg of Azure River & Mount Cook,2026-12-19 19:00,-6,95,2026-12-13,11.2
+2026-12-19T15:00,2026-12-19T21:19Z,blueriver,sled,117,Mount Cook,2026-12-19 19:00,-5,,,5.0
+2026-12-19T15:00,2026-12-19T21:19Z,mcbride,sled,68,McBride Upper,2026-12-19 19:00,-3,,,6.1
+2026-12-19T15:00,2026-12-19T21:19Z,golden,sled,108,Kicking Horse (Dogtooth plot),2026-12-19 15:00,10,125,2026-12-18,8.6
+2026-12-19T15:00,2026-12-19T21:19Z,revelstoke,sled,121,Revelstoke Mountain Resort,2026-12-19 21:17,,110,2026-12-15,8.3
+2026-12-19T15:00,2026-12-19T21:19Z,sicamous,sled,101,Enderby,2026-12-19 17:00,-2,,,2.0
+2026-12-19T15:00,2026-12-19T21:19Z,whistler-sled,sled,186,Tenquille Lake,2026-12-19 20:00,-4,330,2026-12-15,13.4
+2026-12-19T15:00,2026-12-19T21:19Z,cookecity,ussled,,,,,,,1.4
+2026-12-19T15:00,2026-12-19T21:19Z,logan,ussled,,,,,,,0.3
+2026-12-19T15:00,2026-12-19T21:19Z,marmot,ski,65,Marmot Basin snow report,2026-12-19 21:19,,,,15.4
+2026-12-19T15:00,2026-12-19T21:19Z,sunshine,ski,115,Sunshine Village snow report,2026-12-19 21:19,,65,2026-12-18,7.7
+2026-12-19T15:00,2026-12-19T21:19Z,lakelouise,ski,84,Lake Louise snow report,2026-12-19 21:19,,57,2026-12-15,4.6
+2026-12-19T15:00,2026-12-19T21:19Z,revelstoke-ski,ski,121,Revelstoke Mountain Resort,2026-12-19 21:17,,110,2026-12-15,7.3
+2026-12-19T15:00,2026-12-19T21:19Z,kickinghorse,ski,108,Kicking Horse (Dogtooth plot),2026-12-19 15:00,10,125,2026-12-18,11.1
+2026-12-19T15:00,2026-12-19T21:19Z,sunpeaks,ski,84,Sun Peaks snow report,2026-12-19 21:19,,,,0.7
+2026-12-19T15:00,2026-12-19T21:19Z,whistler-ski,ski,150,Whistler Blackcomb snow report,2026-12-19 21:19,,330,2026-12-15,13.9
+2026-12-19T15:00,2026-12-19T21:19Z,swanhills,prairie,,,,,,,0.0
+2026-12-19T15:00,2026-12-19T21:19Z,whitecourt,prairie,,,,,,,0.0
+2026-12-19T15:00,2026-12-19T21:19Z,edson,prairie,,,,,,,0.4
