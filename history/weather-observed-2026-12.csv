@@ -3920,3 +3920,4 @@ obs_time,logged,place,station,km,temp,max1h,min1h,pcpn1h_mm,wind,gust,rh,snowdep
 2026-12-20T11:23:00.000Z,2026-12-20T11:23Z,salmonarm,Salmon Arm CS,0.3,-3.2,-3.2,-3.5,0.0,3.8,5.6,91.0,0.0
 2026-12-20T12:00:00.000Z,2026-12-20T12:36Z,blatchford,Edmonton Blatchford,1.6,-8.9,-8.2,-9.0,0.0,6.1,10.5,64.0,
 2026-12-20T12:00:00.000Z,2026-12-20T12:36Z,villeneuve,Edmonton/Villeneuve,0.1,-5.5,-4.4,-6.0,0.0,13.0,,49.0,
+2026-12-20T13:00:00.000Z,2026-12-20T13:46Z,blatchford,Edmonton Blatchford,1.6,-9.4,-8.9,-9.7,0.0,6.5,8.5,65.0,
