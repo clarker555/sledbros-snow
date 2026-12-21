@@ -1785,3 +1785,22 @@ slot,logged,location,kind,depth_cm,depth_source,depth_time,chg24_cm,min_hs_cm,mi
 2026-12-20T21:00,2026-12-21T03:18Z,swanhills,prairie,,,,,,,0.0
 2026-12-20T21:00,2026-12-21T03:18Z,whitecourt,prairie,,,,,,,0.0
 2026-12-20T21:00,2026-12-21T03:18Z,edson,prairie,,,,,,,0.0
+2026-12-21T00:00,2026-12-21T06:22Z,valemount,sled,126,Avg of Azure River & Mount Cook,2026-12-21 04:00,-3,95,2026-12-13,0.0
+2026-12-21T00:00,2026-12-21T06:22Z,blueriver,sled,113,Mount Cook,2026-12-21 04:00,0,,,0.2
+2026-12-21T00:00,2026-12-21T06:22Z,mcbride,sled,65,McBride Upper,2026-12-21 04:00,-2,,,0.0
+2026-12-21T00:00,2026-12-21T06:22Z,golden,sled,,,,,125,2026-12-18,0.5
+2026-12-21T00:00,2026-12-21T06:22Z,revelstoke,sled,124,Revelstoke Mountain Resort,2026-12-21 06:18,,110,2026-12-15,0.2
+2026-12-21T00:00,2026-12-21T06:22Z,sicamous,sled,106,Enderby,2026-12-21 04:00,2,,,0.3
+2026-12-21T00:00,2026-12-21T06:22Z,whistler-sled,sled,180,Tenquille Lake,2026-12-21 05:00,-6,330,2026-12-15,0.2
+2026-12-21T00:00,2026-12-21T06:22Z,cookecity,ussled,,,,,,,7.3
+2026-12-21T00:00,2026-12-21T06:22Z,logan,ussled,,,,,,,0.0
+2026-12-21T00:00,2026-12-21T06:22Z,marmot,ski,60,Marmot Basin snow report,2026-12-21 06:22,,,,0.0
+2026-12-21T00:00,2026-12-21T06:22Z,sunshine,ski,115,Sunshine Village snow report,2026-12-21 06:22,,118,2026-12-19,0.7
+2026-12-21T00:00,2026-12-21T06:22Z,lakelouise,ski,85,Lake Louise snow report,2026-12-21 06:22,,75,2026-12-19,0.2
+2026-12-21T00:00,2026-12-21T06:22Z,revelstoke-ski,ski,124,Revelstoke Mountain Resort,2026-12-21 06:18,,110,2026-12-15,0.2
+2026-12-21T00:00,2026-12-21T06:22Z,kickinghorse,ski,0,Model estimate,2026-12-21T00:00,0,100,2026-12-19,0.4
+2026-12-21T00:00,2026-12-21T06:22Z,sunpeaks,ski,86,Sun Peaks snow report,2026-12-21 06:22,,,,0.5
+2026-12-21T00:00,2026-12-21T06:22Z,whistler-ski,ski,149,Whistler Blackcomb snow report,2026-12-21 06:22,,330,2026-12-15,1.2
+2026-12-21T00:00,2026-12-21T06:22Z,swanhills,prairie,,,,,,,0.0
+2026-12-21T00:00,2026-12-21T06:22Z,whitecourt,prairie,,,,,,,0.0
+2026-12-21T00:00,2026-12-21T06:22Z,edson,prairie,,,,,,,0.0
